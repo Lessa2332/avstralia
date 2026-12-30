@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f766e">
+<title>Австралія: країна, населення — квест</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+<style>
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --bg: #0f172a;
+    --accent: #f59e0b;
+    --accent-2: #14b8a6;
+    --text: #0f172a;
+    --panel: #ffffff;
+    --muted: #64748b;
+    --ok: #16a34a;
+    --err: #dc2626;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--text);
+    background: var(--bg);
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #app {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    height: 100vh; /* fallback */
+    overflow: hidden;
+  }
+  @supports (height: 100dvh) { #app { height: 100dvh; } }
+
+  /* ===== КАРТА ===== */
+  #map {
+    position: absolute;
+    inset: 0;
+    background: #a5d8dd;
+    z-index: 1;
+  }
+  .leaflet-container { background: #a5d8dd; font-family: inherit; }
+  .leaflet-control-attribution { font-size: 10px; }
+
+  /* ===== FALLBACK SVG ===== */
+  #fallback-map {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: none;
+    background: linear-gradient(180deg, #bfe3ea 0%, #8fc7d3 100%);
+  }
+  #fallback-map svg { width: 100%; height: 100%; display: block; }
+
+  /* ===== ВЕРХНЯ ПАНЕЛЬ ===== */
+  #topbar {
+    position: absolute;
+    top: calc(var(--safe-top) + 8px);
+    left: calc(var(--safe-left) + 8px);
+    right: calc(var(--safe-right) + 8px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+  #topbar > * { pointer-events: auto; }
+
+  .pill {
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 999px;
+    padding: 8px 14px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    min-height: 44px;
+  }
+
+  #progress-pill { flex: 1; justify-content: center; min-width: 0; }
+  #progress-bar {
+    flex: 1;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    min-width: 60px;
+  }
+  #progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+  #progress-text { font-size: 13px; color: var(--muted); }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: transform 0.15s ease, background 0.15s;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+
+  /* ===== МАРКЕРИ ТОЧОК ===== */
+  .quest-marker {
+    width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .quest-marker-inner {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 800;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35), 0 0 0 3px #fff;
+    border: 2px solid var(--accent);
+    transition: transform 0.2s ease, background 0.2s;
+  }
+  .quest-marker-inner.done {
+    background: var(--ok);
+    border-color: var(--ok);
+  }
+  .quest-marker-inner.active {
+    background: var(--accent-2);
+    border-color: var(--accent-2);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 4px 12px rgba(0,0,0,0.35), 0 0 0 3px #fff; }
+    50% { transform: scale(1.12); box-shadow: 0 4px 16px rgba(20,184,166,0.6), 0 0 0 3px #fff; }
+  }
+
+  /* ===== BOTTOM SHEET / SIDE PANEL ===== */
+  #sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1500;
+    background: var(--panel);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 30px rgba(0,0,0,0.25);
+    padding: 12px 16px calc(var(--safe-bottom) + 16px);
+    max-height: 75dvh;
+    max-height: 75vh;
+    transform: translateY(110%);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  @supports (max-height: 75dvh) { #sheet { max-height: 75dvh; } }
+  #sheet.open { transform: translateY(0); }
+
+  @media (min-width: 900px) {
+    #sheet {
+      left: auto;
+      right: 16px;
+      top: calc(var(--safe-top) + 70px);
+      bottom: 16px;
+      width: 420px;
+      border-radius: 20px;
+      max-height: none;
+      transform: translateX(120%);
+    }
+    #sheet.open { transform: translateX(0); }
+  }
+
+  .sheet-handle {
+    width: 44px; height: 5px;
+    background: #cbd5e1;
+    border-radius: 999px;
+    margin: 0 auto 12px;
+  }
+  @media (min-width: 900px) { .sheet-handle { display: none; } }
+
+  .sheet-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .sheet-title {
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0;
+    line-height: 1.2;
+  }
+  .sheet-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 4px 0 0;
+  }
+  .close-btn {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: #f1f5f9;
+    font-size: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+    color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .close-btn:active { background: #e2e8f0; }
+
+  .video-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 12px 0;
+  }
+  .video-wrap video {
+    width: 100%; height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+  .video-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1e293b, #334155);
+    color: #cbd5e1;
+    font-size: 13px;
+    text-align: center;
+    padding: 16px;
+  }
+
+  .card-text {
+    font-size: 15px;
+    line-height: 1.5;
+    color: #334155;
+    margin: 0 0 14px;
+  }
+
+  .quiz-block {
+    background: #f8fafc;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .quiz-question {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 10px;
+    color: var(--text);
+  }
+  .quiz-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .quiz-option {
+    min-height: 48px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 2px solid #e2e8f0;
+    background: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .quiz-option:active { transform: scale(0.98); }
+  .quiz-option.correct {
+    background: #dcfce7;
+    border-color: var(--ok);
+    color: #166534;
+  }
+  .quiz-option.wrong {
+    background: #fee2e2;
+    border-color: var(--err);
+    color: #991b1b;
+  }
+  .quiz-option:disabled { cursor: default; opacity: 0.85; }
+
+  .quiz-feedback {
+    margin-top: 10px;
+    font-size: 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    display: none;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.ok { background: #dcfce7; color: #166534; }
+  .quiz-feedback.err { background: #fee2e2; color: #991b1b; }
+
+  .map-task {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #78350f;
+  }
+  .map-task strong { display: block; margin-bottom: 4px; font-size: 15px; }
+
+  .done-btn {
+    width: 100%;
+    min-height: 52px;
+    border-radius: 14px;
+    border: none;
+    background: var(--accent-2);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s;
+    font-family: inherit;
+  }
+  .done-btn:active { transform: scale(0.98); }
+  .done-btn:disabled { background: #cbd5e1; cursor: default; }
+  .done-btn.primary { background: var(--accent); }
+
+  /* ===== СТАРТОВИЙ ЕКРАН ===== */
+  #start-screen, #final-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 2000;
+    background: linear-gradient(160deg, #0f766e 0%, #0f172a 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: calc(var(--safe-top) + 24px) 20px calc(var(--safe-bottom) + 24px);
+    color: #fff;
+    text-align: center;
+    overflow-y: auto;
+  }
+  #final-screen { display: none; }
+
+  .start-card {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 24px;
+    padding: 28px 22px;
+    max-width: 440px;
+    width: 100%;
+  }
+  .start-card h1 {
+    font-size: 26px;
+    margin: 0 0 6px;
+    line-height: 1.15;
+  }
+  .start-card .emoji { font-size: 56px; margin-bottom: 8px; display: block; }
+  .start-card p { font-size: 15px; opacity: 0.85; margin: 0 0 20px; line-height: 1.5; }
+
+  .field { margin-bottom: 14px; text-align: left; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    opacity: 0.9;
+  }
+  .field input, .field select {
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.95);
+    font-size: 16px; /* >=16px щоб iOS не робив зум */
+    color: var(--text);
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+
+  .start-btn {
+    width: 100%;
+    min-height: 56px;
+    margin-top: 8px;
+    border-radius: 16px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.15s ease, background 0.15s;
+  }
+  .start-btn:active { transform: scale(0.97); }
+  .start-btn:disabled { background: #94a3b8; cursor: default; }
+
+  /* ===== ФІНАЛЬНИЙ ЕКРАН ===== */
+  .final-card {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 24px;
+    padding: 28px 22px;
+    max-width: 440px;
+    width: 100%;
+  }
+  .badge {
+    font-size: 64px;
+    margin-bottom: 8px;
+    display: block;
+    animation: bounceIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes bounceIn {
+    0% { transform: scale(0.3); opacity: 0; }
+    60% { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .final-card h2 { font-size: 24px; margin: 0 0 6px; }
+  .final-card .subtitle { font-size: 15px; opacity: 0.85; margin: 0 0 18px; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .stat {
+    background: rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat .value { font-size: 22px; font-weight: 800; }
+  .stat .label { font-size: 11px; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+  .status-msg {
+    font-size: 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    display: none;
+  }
+  .status-msg.show { display: block; }
+  .status-msg.ok { background: rgba(22,163,74,0.25); border: 1px solid rgba(22,163,74,0.6); }
+  .status-msg.err { background: rgba(220,38,38,0.25); border: 1px solid rgba(220,38,38,0.6); }
+  .status-msg.info { background: rgba(59,130,246,0.25); border: 1px solid rgba(59,130,246,0.6); }
+
+  .final-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .final-actions button {
+    min-height: 52px;
+    border-radius: 14px;
+    border: none;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.15s ease;
+  }
+  .final-actions button:active { transform: scale(0.98); }
+  .btn-send { background: var(--accent-2); color: #fff; }
+  .btn-send:disabled { background: #64748b; cursor: default; }
+  .btn-restart { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25) !important; }
+  .btn-copy { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2) !important; font-size: 14px !important; min-height: 46px !important; }
+
+  /* ===== TOAST ===== */
+  #toast {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--safe-bottom) + 100px);
+    transform: translate(-50%, 20px);
+    z-index: 3000;
+    background: rgba(15,23,42,0.95);
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    max-width: 90vw;
+    text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ===== 3D CHARACTER CANVAS ===== */
+  #char-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 900;
+    pointer-events: none;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ===== ROUTE LINE ===== */
+  .route-line {
+    stroke-dasharray: 8 8;
+    animation: dash 1s linear infinite;
+  }
+  @keyframes dash { to { stroke-dashoffset: -16; } }
+
+  /* reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    .route-line { animation: none; }
+  }
+
+  /* scrollbar приховати */
+  #sheet::-webkit-scrollbar { width: 4px; }
+  #sheet::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- FALLBACK SVG (показується якщо тайли не завантажились) -->
+  <div id="fallback-map">
+    <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+          <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="800" height="600" fill="url(#grid)"/>
+      <!-- Спрощений контур Австралії -->
+      <path d="M 200 380 Q 160 340 175 290 Q 190 240 230 215 Q 270 190 320 185 Q 380 180 430 195 Q 490 215 530 255 Q 565 295 560 340 Q 555 390 520 415 Q 480 440 430 445 Q 380 450 330 440 Q 280 430 240 410 Q 210 395 200 380 Z"
+            fill="#d9b38c" stroke="#8b5e3c" stroke-width="3"/>
+      <!-- Тасманія -->
+      <ellipse cx="530" cy="490" rx="18" ry="22" fill="#d9b38c" stroke="#8b5e3c" stroke-width="3"/>
+      <!-- Підписи океанів -->
+      <text x="100" y="150" font-size="22" fill="rgba(255,255,255,0.7)" font-weight="600">Індійський океан</text>
+      <text x="580" y="200" font-size="22" fill="rgba(255,255,255,0.7)" font-weight="600" text-anchor="end">Тихий океан</text>
+      <text x="400" y="570" font-size="18" fill="rgba(255,255,255,0.6)" text-anchor="middle" font-weight="600">Південний океан</text>
+    </svg>
+  </div>
+
+  <!-- КАРТА -->
+  <div id="map"></div>
+
+  <!-- 3D КАНВАС ПЕРСОНАЖА -->
+  <canvas id="char-canvas"></canvas>
+
+  <!-- ВЕРХНЯ ПАНЕЛЬ -->
+  <div id="topbar">
+    <div class="pill" id="progress-pill">
+      <span>🗺️</span>
+      <div id="progress-bar"><div id="progress-fill"></div></div>
+      <span id="progress-text">0/5</span>
+    </div>
+    <button class="icon-btn" id="mute-btn" aria-label="Звук">🔊</button>
+  </div>
+
+  <!-- BOTTOM SHEET -->
+  <div id="sheet" role="dialog" aria-modal="false" aria-label="Інформація про точку">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 class="sheet-title" id="sheet-title">—</h2>
+        <p class="sheet-subtitle" id="sheet-subtitle">—</p>
+      </div>
+      <button class="close-btn" id="sheet-close" aria-label="Закрити">✕</button>
+    </div>
+    <div id="sheet-content"></div>
+  </div>
+
+  <!-- СТАРТОВИЙ ЕКРАН -->
+  <div id="start-screen">
+    <div class="start-card">
+      <span class="emoji">🇦🇺</span>
+      <h1>Австралія: країна, населення</h1>
+      <p>Пройди 5 точок маршруту, подивись відео, дай відповідь на міні-завдання та підготуйся перенести об’єкти в контурну карту.</p>
+
+      <div class="field">
+        <label for="input-name">Ім’я та прізвище</label>
+        <input type="text" id="input-name" placeholder="Наприклад: Іван Петренко" autocomplete="name" maxlength="60">
+      </div>
+      <div class="field">
+        <label for="input-class">Клас</label>
+        <select id="input-class">
+          <option value="7-А">7-А</option>
+          <option value="7-Б">7-Б</option>
+          <option value="7-В">7-В</option>
+          <option value="7 клас">7 клас</option>
+        </select>
+      </div>
+
+      <button class="start-btn" id="start-btn" disabled>Почати подорож 🚀</button>
+    </div>
+  </div>
+
+  <!-- ФІНАЛЬНИЙ ЕКРАН -->
+  <div id="final-screen">
+    <div class="final-card">
+      <span class="badge">🏆</span>
+      <h2>Дослідник Австралії!</h2>
+      <p class="subtitle" id="final-subtitle">Ти пройшов усі 5 точок маршруту</p>
+
+      <div class="stats-grid">
+        <div class="stat"><div class="value" id="stat-score">0/5</div><div class="label">Бали</div></div>
+        <div class="stat"><div class="value" id="stat-time">0 хв</div><div class="label">Час</div></div>
+        <div class="stat"><div class="value" id="stat-points">5/5</div><div class="label">Точок</div></div>
+        <div class="stat"><div class="value" id="stat-date">—</div><div class="label">Дата</div></div>
+      </div>
+
+      <div class="status-msg" id="send-status"></div>
+
+      <div class="final-actions">
+        <button class="btn-send" id="send-btn">📤 Надіслати вчителю</button>
+        <button class="btn-copy" id="copy-btn">📋 Скопіювати результат</button>
+        <button class="btn-restart" id="restart-btn">🔄 Почати заново</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<script>
+/* =========================================================
+   КОНФІГУРАЦІЯ
+   ========================================================= */
+const CONFIG = {
+  // Вставте URL вашого Google Apps Script Web App (див. інструкцію)
+  SCRIPT_URL: "https://script.google.com/macros/s/ВАШ_ID_ТУТ/exec",
+  EMAIL_FALLBACK: "23lessa32@ilschool6.com",
+  STORAGE_KEY: "australia_quest_v1",
+  MIN_TIME_MS: 30000 // мінімальний час проходження (для статистики)
+};
+
+/* =========================================================
+   ТОЧКИ МАРШРУТУ
+   ========================================================= */
+const POINTS = [
+  {
+    id: "sydney",
+    num: 1,
+    name: "Сідней",
+    subtitle: "Східне узбережжя",
+    lat: -33.8688, lng: 151.2093,
+    text: "Найбільший мегаполіс Австралії. Тут проживає понад 5 млн людей — це найщільніше заселена територія країни. Місто розкинулось навколо бухти Порт-Джексон, де стоїть всесвітньовідомий Сіднейський оперний театр.",
+    video: "./videos/sydney.mp4",
+    poster: "./videos/sydney.jpg",
+    quiz: {
+      q: "Чому Сідней називають найбільш заселеним містом Австралії?",
+      options: [
+        { text: "Тут розташована столиця країни", correct: false },
+        { text: "Тут проживає понад 5 млн людей на невеликій площі", correct: true },
+        { text: "Тут найбільша пустеля", correct: false }
+      ],
+      hint: "Сідней — найбільший за населенням мегаполіс Австралії, але не столиця. Столиця — Канберра."
+    },
+    mapTask: "На контурній карті познач Сідней (точка на східному узбережжі) та підпиши: «Найбільший мегаполіс, понад 5 млн осіб»."
+  },
+  {
+    id: "canberra",
+    num: 2,
+    name: "Канберра",
+    subtitle: "Південний схід, столиця",
+    lat: -35.2809, lng: 149.1300,
+    text: "Канберра — столиця Австралії. Її спеціально збудували між Сіднеєм і Мельбурном як компроміс, щоб жодне з цих двох міст не отримало перевагу. Місто сплановане за проєктом архітектора Волтера Берлі Гріффіна.",
+    video: "./videos/canberra.mp4",
+    poster: "./videos/canberra.jpg",
+    quiz: {
+      q: "Чому столицю Австралії збудували саме в Канберрі?",
+      options: [
+        { text: "Це найдавніше місто країни", correct: false },
+        { text: "Це компроміс між Сіднеєм і Мельбурном", correct: true },
+        { text: "Там найкращий клімат", correct: false }
+      ],
+      hint: "Канберра — штучно створена столиця-компроміс між двома найбільшими містами."
+    },
+    mapTask: "Познач Канберру (столиця) та підпиши: «Столиця-компроміс між Сіднеєм і Мельбурном»."
+  },
+  {
+    id: "melbourne",
+    num: 3,
+    name: "Мельбурн",
+    subtitle: "Південний схід, пояс густоти",
+    lat: -37.8136, lng: 144.9631,
+    text: "Мельбурн — друге за населенням місто Австралії (понад 5 млн осіб). Разом із Сіднеєм і Канберрою він формує так званий «пояс високої густоти населення» на південному сході країни — тут живе більшість австралійців.",
+    video: "./videos/melbourne.mp4",
+    poster: "./videos/melbourne.jpg",
+    quiz: {
+      q: "Що таке «пояс високої густоти населення» Австралії?",
+      options: [
+        { text: "Район пустелі в центрі країни", correct: false },
+        { text: "Смуга на південному сході, де живе більшість людей", correct: true },
+        { text: "Місцевість, де живуть тільки аборигени", correct: false }
+      ],
+      hint: "На південному сході Австралії зосереджено більшість населення країни — Сідней, Мельбурн, Канберра."
+    },
+    mapTask: "Познач Мельбурн, з’єднай його із Сіднеєм і Канберрою та заштрихуй зону «поясу густоти населення»."
+  },
+  {
+    id: "uluru",
+    num: 4,
+    name: "Улуру / Аліс-Спрингс",
+    subtitle: "Аутбек, центр",
+    lat: -25.3444, lng: 131.0369,
+    text: "Улуру (Ейєрс-Рок) — гігантський скельний масив у самому серці Австралії, в пустелі. Це священне місце аборигенів. Навколо — Аутбек: величезні пусті простори з надзвичайно низькою густотою населення. Найближче місто — Аліс-Спрингс.",
+    video: "./videos/uluru.mp4",
+    poster: "./videos/uluru.jpg",
+    quiz: {
+      q: "Що таке Аутбек?",
+      options: [
+        { text: "Тип тропічного лісу", correct: false },
+        { text: "Величезні пустельні внутрішні простори Австралії", correct: true },
+        { text: "Назва столиці", correct: false }
+      ],
+      hint: "Аутбек — це внутрішня пустельна частина Австралії з дуже низькою густотою населення."
+    },
+    mapTask: "Познач Улуру та Аліс-Спрингс у центрі материка, підпиши: «Аутбек — пустеля, низька густота, земля аборигенів»."
+  },
+  {
+    id: "perth",
+    num: 5,
+    name: "Перт",
+    subtitle: "Західне узбережжя",
+    lat: -31.9505, lng: 115.8605,
+    text: "Перт — найбільше місто західного узбережжя (понад 2 млн осіб). Він розташований дуже далеко від решти великих міст країни: до Сіднея — понад 3 900 км. Тому Перт називають «ізольованим мегаполісом».",
+    video: "./videos/perth.mp4",
+    poster: "./videos/perth.jpg",
+    quiz: {
+      q: "Чому Перт називають «ізольованим мегаполісом»?",
+      options: [
+        { text: "Бо він знаходиться на острові", correct: false },
+        { text: "Бо він дуже далеко від інших великих міст країни", correct: true },
+        { text: "Бо там немає населення", correct: false }
+      ],
+      hint: "Перт розташований на заході, за тисячі кілометрів від Сіднея та Мельбурна."
+    },
+    mapTask: "Познач Перт на західному узбережжі та підпиши: «Ізольований мегаполіс, понад 2 млн осіб»."
+  }
+];
+
+/* =========================================================
+   СТАН
+   ========================================================= */
+let state = {
+  name: "",
+  className: "7-А",
+  currentPoint: null,
+  completedPoints: {}, // id -> { correctFirst: bool }
+  startedAt: null,
+  muted: false,
+  userInteracted: false
+};
+
+let map, markerLayers = {}, routeLine = null;
+let currentRouteLatLngs = [];
+let charAnim = null;
+let audioCtx = null;
+
+/* =========================================================
+   ЗБЕРЕЖЕННЯ / ЗАВАНТАЖЕННЯ
+   ========================================================= */
+function saveState() {
+  try {
+    localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify({
+      name: state.name,
+      className: state.className,
+      completedPoints: state.completedPoints,
+      startedAt: state.startedAt,
+      muted: state.muted
+    }));
+  } catch (e) { /* ignore */ }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) { return null; }
+}
+
+function clearState() {
+  try { localStorage.removeItem(CONFIG.STORAGE_KEY); } catch (e) {}
+}
+
+/* =========================================================
+   ЗВУК (Web Audio API — процедурний, 0 КБ)
+   ========================================================= */
+function initAudio() {
+  if (audioCtx) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+  } catch (e) { audioCtx = null; }
+}
+
+function playTone(freq, duration, type = "sine", gain = 0.15, delay = 0) {
+  if (!audioCtx || state.muted) return;
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const t0 = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+  osc.connect(g).connect(audioCtx.destination);
+  osc.start(t0);
+  osc.stop(t0 + duration + 0.02);
+}
+
+const SFX = {
+  click() { playTone(520, 0.08, "sine", 0.1); },
+  move() { playTone(220, 0.15, "triangle", 0.05); },
+  correct() {
+    playTone(523.25, 0.12, "sine", 0.12, 0);
+    playTone(659.25, 0.12, "sine", 0.12, 0.08);
+    playTone(783.99, 0.2, "sine", 0.12, 0.16);
+  },
+  wrong() {
+    playTone(300, 0.15, "sawtooth", 0.06, 0);
+    playTone(250, 0.2, "sawtooth", 0.06, 0.1);
+  },
+  finish() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      playTone(f, 0.25, "sine", 0.13, i * 0.12);
+    });
+  }
+};
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+let toastTimer = null;
+function showToast(msg, ms = 2200) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), ms);
+}
+
+/* =========================================================
+   ІНІЦІАЛІЗАЦІЯ КАРТИ
+   ========================================================= */
+function initMap() {
+  // Обмеження перегляду навколо Австралії
+  const bounds = L.latLngBounds([-46, 108], [-8, 158]);
+
+  map = L.map("map", {
+    center: [-27, 133],
+    zoom: 4,
+    minZoom: 3,
+    maxZoom: 10,
+    maxBounds: bounds.pad(0.3),
+    maxBoundsViscosity: 0.8,
+    zoomControl: false,
+    attributionControl: true
+  });
+
+  // Основний шар тайлів — CartoDB Positron (без API-ключа)
+  const tileLayer = L.tileLayer(
+    "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+    {
+      attribution: '&copy; OpenStreetMap, &copy; CARTO',
+      subdomains: "abcd",
+      maxZoom: 19,
+      crossOrigin: true
+    }
+  );
+
+  let tileErrors = 0;
+  let tilesLoaded = 0;
+  tileLayer.on("tileerror", () => { tileErrors++; checkFallback(); });
+  tileLayer.on("tileload", () => { tilesLoaded++; });
+  tileLayer.on("load", () => {
+    // Якщо завантажилось мало тайлів — показуємо fallback
+    if (tilesLoaded < 3) showFallback();
+  });
+
+  tileLayer.addTo(map);
+
+  function checkFallback() {
+    if (tileErrors >= 4 && tilesLoaded === 0) {
+      showFallback();
+    }
+  }
+
+  function showFallback() {
+    document.getElementById("fallback-map").style.display = "block";
+    document.getElementById("map").style.opacity = "0";
+    showToast("Карта в офлайн-режимі", 2500);
+  }
+
+  // Підганяємо під екран
+  map.fitBounds(bounds, { padding: [20, 20] });
+
+  // Додаємо маркери точок
+  POINTS.forEach(p => {
+    const icon = L.divIcon({
+      className: "quest-marker",
+      html: `<div class="quest-marker-inner" id="marker-${p.id}">${p.num}</div>`,
+      iconSize: [48, 48],
+      iconAnchor: [24, 24]
+    });
+    const marker = L.marker([p.lat, p.lng], { icon }).addTo(map);
+    marker.on("click", () => openPoint(p));
+    markerLayers[p.id] = { marker, point: p };
+  });
+}
+
+/* =========================================================
+   ОНОВЛЕННЯ МАРКЕРІВ / ПРОГРЕСУ
+   ========================================================= */
+function updateProgress() {
+  const done = Object.keys(state.completedPoints).length;
+  const total = POINTS.length;
+  document.getElementById("progress-text").textContent = `${done}/${total}`;
+  document.getElementById("progress-fill").style.width = `${(done / total) * 100}%`;
+
+  // Оновлюємо стилі маркерів
+  POINTS.forEach(p => {
+    const el = document.getElementById(`marker-${p.id}`);
+    if (!el) return;
+    el.classList.toggle("done", !!state.completedPoints[p.id]);
+    el.classList.toggle("active", state.currentPoint && state.currentPoint.id === p.id && !state.completedPoints[p.id]);
+  });
+}
+
+/* =========================================================
+   ВІДКРИТТЯ ТОЧКИ (BOTTOM SHEET)
+   ========================================================= */
+function openPoint(point) {
+  state.currentPoint = point;
+  SFX.click();
+  updateProgress();
+
+  const sheet = document.getElementById("sheet");
+  document.getElementById("sheet-title").textContent = `${point.num}. ${point.name}`;
+  document.getElementById("sheet-subtitle").textContent = point.subtitle;
+
+  const content = document.getElementById("sheet-content");
+  const alreadyDone = !!state.completedPoints[point.id];
+
+  content.innerHTML = `
+    <div class="video-wrap">
+      <video controls playsinline preload="metadata" poster="${point.poster}" id="point-video">
+        <source src="${point.video}" type="video/mp4">
+        Ваш браузер не підтримує відео.
+      </video>
+    </div>
+    <p class="card-text">${point.text}</p>
+
+    <div class="quiz-block" id="quiz-block">
+      <p class="quiz-question">${point.quiz.q}</p>
+      <div class="quiz-options" id="quiz-options">
+        ${point.quiz.options.map((opt, i) => `
+          <button class="quiz-option" data-idx="${i}">${opt.text}</button>
+        `).join("")}
+      </div>
+      <div class="quiz-feedback" id="quiz-feedback"></div>
+    </div>
+
+    <div class="map-task">
+      <strong>🗺️ У контурну карту</strong>
+      ${point.mapTask}
+    </div>
+
+    <button class="done-btn" id="done-btn" ${alreadyDone ? "disabled" : ""}>
+      ${alreadyDone ? "✅ Точку пройдено" : "Позначити точку пройденою"}
+    </button>
+  `;
+
+  // Відео: не завантажувати наперед
+  const video = document.getElementById("point-video");
+  if (video) {
+    video.addEventListener("error", () => {
+      const wrap = video.parentElement;
+      wrap.innerHTML = `<div class="video-placeholder">🎬 Відео недоступне<br><small>${point.video}</small></div>`;
+    });
+  }
+
+  // Обробка квізу
+  let answeredCorrect = false;
+  let firstAttemptCorrect = false;
+  const optionsEl = document.getElementById("quiz-options");
+  const feedbackEl = document.getElementById("quiz-feedback");
+
+  optionsEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".quiz-option");
+    if (!btn || btn.disabled) return;
+    const idx = parseInt(btn.dataset.idx, 10);
+    const opt = point.quiz.options[idx];
+
+    if (opt.correct) {
+      btn.classList.add("correct");
+      feedbackEl.className = "quiz-feedback show ok";
+      feedbackEl.textContent = "✅ Правильно! " + point.quiz.hint;
+      if (!answeredCorrect && !firstAttemptCorrect) {
+        firstAttemptCorrect = true;
+      }
+      answeredCorrect = true;
+      SFX.correct();
+      // Блокуємо всі
+      optionsEl.querySelectorAll(".quiz-option").forEach(b => b.disabled = true);
+    } else {
+      btn.classList.add("wrong");
+      btn.disabled = true;
+      feedbackEl.className = "quiz-feedback show err";
+      feedbackEl.textContent = "🤔 Не зовсім. " + point.quiz.hint + " Спробуй ще раз!";
+      SFX.wrong();
+    }
+  });
+
+  // Кнопка "пройдено"
+  const doneBtn = document.getElementById("done-btn");
+  if (!alreadyDone) {
+    doneBtn.addEventListener("click", () => {
+      if (!answeredCorrect) {
+        showToast("Спочатку дай правильну відповідь на міні-завдання 🙂");
+        return;
+      }
+      state.completedPoints[point.id] = { correctFirst: firstAttemptCorrect };
+      saveState();
+      SFX.correct();
+      doneBtn.disabled = true;
+      doneBtn.textContent = "✅ Точку пройдено";
+      updateProgress();
+
+      // Переміщення персонажа до наступної точки
+      const nextIdx = POINTS.findIndex(p => p.id === point.id) + 1;
+      if (nextIdx < POINTS.length) {
+        const nextPoint = POINTS[nextIdx];
+        animateMoveTo(point, nextPoint);
+      } else {
+        // Всі точки пройдено? Перевіряємо
+        if (Object.keys(state.completedPoints).length === POINTS.length) {
+          setTimeout(() => {
+            closeSheet();
+            showFinalScreen();
+          }, 800);
+        }
+      }
+    });
+  }
+
+  sheet.classList.add("open");
+  // Прокрутити вгору
+  sheet.scrollTop = 0;
+}
+
+function closeSheet() {
+  document.getElementById("sheet").classList.remove("open");
+  state.currentPoint = null;
+  updateProgress();
+}
+
+/* =========================================================
+   АНІМАЦІЯ ПЕРЕМІЩЕННЯ ПЕРСОНАЖА
+   ========================================================= */
+const charCanvas = document.getElementById("char-canvas");
+const charCtx = charCanvas.getContext("2d");
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  charCanvas.width = window.innerWidth * dpr;
+  charCanvas.height = window.innerHeight * dpr;
+  charCanvas.style.width = window.innerWidth + "px";
+  charCanvas.style.height = window.innerHeight + "px";
+  charCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+// Перетворення lat/lng у пікселі екрана
+function latLngToScreen(lat, lng) {
+  const pt = map.latLngToContainerPoint([lat, lng]);
+  return { x: pt.x, y: pt.y };
+}
+
+// Малювання 3D-позашляховика (ізометричний стиль)
+function drawCamper(ctx, x, y, angle, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Тінь
+  ctx.beginPath();
+  ctx.ellipse(0, 18, 22, 7, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.fill();
+
+  ctx.rotate(angle);
+
+  // Корпус (червоний)
+  ctx.fillStyle = "#dc2626";
+  ctx.strokeStyle = "#7f1d1d";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(-22, -14, 44, 24, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Дах (світліший)
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath();
+  ctx.roundRect(-18, -18, 36, 8, 4);
+  ctx.fill();
+
+  // Лобове скло
+  ctx.fillStyle = "#bae6fd";
+  ctx.beginPath();
+  ctx.roundRect(10, -12, 10, 10, 3);
+  ctx.fill();
+  ctx.strokeStyle = "#0369a1";
+  ctx.stroke();
+
+  // Заднє скло
+  ctx.fillStyle = "#bae6fd";
+  ctx.beginPath();
+  ctx.roundRect(-20, -12, 8, 9, 2);
+  ctx.fill();
+
+  // Колеса
+  ctx.fillStyle = "#1f2937";
+  ctx.beginPath();
+  ctx.arc(-12, 12, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(12, 12, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ступиці
+  ctx.fillStyle = "#9ca3af";
+  ctx.beginPath();
+  ctx.arc(-12, 12, 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(12, 12, 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Фари
+  ctx.fillStyle = "#fde047";
+  ctx.beginPath();
+  ctx.arc(22, -2, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// Анімація маршруту між двома точками
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function animateMoveTo(fromPoint, toPoint) {
+  const fromLL = L.latLng(fromPoint.lat, fromPoint.lng);
+  const toLL = L.latLng(toPoint.lat, toPoint.lng);
+
+  // Малюємо пунктирну лінію
+  if (routeLine) map.removeLayer(routeLine);
+  const latlngs = [fromLL, toLL];
+  routeLine = L.polyline(latlngs, {
+    color: "#14b8a6",
+    weight: 4,
+    opacity: 0.9,
+    dashArray: "8 8",
+    className: "route-line"
+  }).addTo(map);
+
+  const duration = 1600; // мс
+  const start = performance.now();
+
+  SFX.move();
+
+  function frame(now) {
+    const t = Math.min((now - start) / duration, 1);
+    const eased = easeInOutCubic(t);
+
+    // Інтерполяція lat/lng
+    const lat = fromPoint.lat + (toPoint.lat - fromPoint.lat) * eased;
+    const lng = fromPoint.lng + (toPoint.lng - fromPoint.lng) * eased;
+
+    // Кут руху
+    const screenFrom = latLngToScreen(fromPoint.lat, fromPoint.lng);
+    const screenTo = latLngToScreen(toPoint.lat, toPoint.lng);
+    const angle = Math.atan2(screenTo.y - screenFrom.y, screenTo.x - screenFrom.x);
+
+    charAnim = { lat, lng, angle, progress: t };
+    renderCharacter();
+
+    // Підстрибування
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      // Після завершення — оновлюємо прогресс і показуємо наступну точку
+      setTimeout(() => {
+        charAnim = null;
+        renderCharacter();
+        showToast(`Наступна точка: ${toPoint.num}. ${toPoint.name}`);
+      }, 300);
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+function renderCharacter() {
+  charCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  if (!charAnim) return;
+
+  const screen = latLngToScreen(charAnim.lat, charAnim.lng);
+  // Підстрибування під час руху
+  const bounce = Math.sin(charAnim.progress * Math.PI * 6) * 3 * (1 - charAnim.progress);
+  drawCamper(charCtx, screen.x, screen.y + bounce, charAnim.angle, 0.9);
+}
+
+// Оновлення позиції персонажа при русі карти
+map && map.on("move", () => {
+  if (charAnim) renderCharacter();
+});
+
+/* =========================================================
+   СТАРТ / ФІНАЛ
+   ========================================================= */
+function showStartScreen() {
+  document.getElementById("start-screen").style.display = "flex";
+}
+
+function hideStartScreen() {
+  document.getElementById("start-screen").style.display = "none";
+}
+
+function showFinalScreen() {
+  SFX.finish();
+
+  const doneCount = Object.keys(state.completedPoints).length;
+  const total = POINTS.length;
+  const score = Object.values(state.completedPoints).filter(v => v.correctFirst).length;
+  const elapsedMin = state.startedAt
+    ? Math.max(1, Math.round((Date.now() - state.startedAt) / 60000))
+    : 1;
+
+  document.getElementById("stat-score").textContent = `${score}/${total}`;
+  document.getElementById("stat-time").textContent = `${elapsedMin} хв`;
+  document.getElementById("stat-points").textContent = `${doneCount}/${total}`;
+  document.getElementById("stat-date").textContent = new Date().toLocaleDateString("uk-UA");
+
+  document.getElementById("final-screen").style.display = "flex";
+}
+
+function hideFinalScreen() {
+  document.getElementById("final-screen").style.display = "none";
+}
+
+/* =========================================================
+   ВІДПРАВКА РЕЗУЛЬТАТІВ
+   ========================================================= */
+function buildResultDetails() {
+  return POINTS.map(p => {
+    const done = state.completedPoints[p.id];
+    if (!done) return `${p.name}: —`;
+    return `${p.name}: ${done.correctFirst ? "✓" : "✗"}`;
+  }).join(", ");
+}
+
+async function sendResults() {
+  const doneCount = Object.keys(state.completedPoints).length;
+  const total = POINTS.length;
+  const score = Object.values(state.completedPoints).filter(v => v.correctFirst).length;
+  const elapsedMin = state.startedAt
+    ? Math.max(1, Math.round((Date.now() - state.startedAt) / 60000))
+    : 1;
+
+  const statusEl = document.getElementById("send-status");
+  statusEl.className = "status-msg show info";
+  statusEl.textContent = "⏳ Надсилаємо...";
+
+  const payload = {
+    name: state.name,
+    className: state.className,
+    score: score,
+    maxScore: total,
+    pointsDone: doneCount,
+    durationMin: elapsedMin,
+    details: buildResultDetails()
+  };
+
+  const sendBtn = document.getElementById("send-btn");
+  sendBtn.disabled = true;
+
+  try {
+    await fetch(CONFIG.SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(payload)
+    });
+
+    // no-cors не дає прочитати відповідь, тому вважаємо успіхом
+    statusEl.className = "status-msg show ok";
+    statusEl.textContent = "✅ Результат надіслано вчителю!";
+    try {
+      localStorage.setItem(CONFIG.STORAGE_KEY + "_sent", "1");
+    } catch (e) {}
+    sendBtn.textContent = "✅ Надіслано";
+    showToast("Результат надіслано!");
+  } catch (err) {
+    statusEl.className = "status-msg show err";
+    statusEl.textContent = "📡 Немає зв’язку. Спробуй ще раз або скопіюй результат.";
+    sendBtn.disabled = false;
+    sendBtn.textContent = "📤 Спробувати ще раз";
+  }
+}
+
+function copyResult() {
+  const doneCount = Object.keys(state.completedPoints).length;
+  const total = POINTS.length;
+  const score = Object.values(state.completedPoints).filter(v => v.correctFirst).length;
+  const elapsedMin = state.startedAt
+    ? Math.max(1, Math.round((Date.now() - state.startedAt) / 60000))
+    : 1;
+
+  const text = `Австралія — квест\nУчень: ${state.name}\nКлас: ${state.className}\nБали: ${score}/${total}\nТочок: ${doneCount}/${total}\nЧас: ${elapsedMin} хв\nДеталі: ${buildResultDetails()}`;
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast("📋 Результат скопійовано!");
+    }).catch(() => {
+      fallbackCopy(text);
+    });
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand("copy");
+    showToast("📋 Результат скопійовано!");
+  } catch (e) {
+    showToast("Не вдалось скопіювати");
+  }
+  document.body.removeChild(ta);
+}
+
+/* =========================================================
+   ПЕРЕЗАПУСК
+   ========================================================= */
+function restartQuest() {
+  clearState();
+  try { localStorage.removeItem(CONFIG.STORAGE_KEY + "_sent"); } catch (e) {}
+  state = {
+    name: "",
+    className: "7-А",
+    currentPoint: null,
+    completedPoints: {},
+    startedAt: null,
+    muted: state.muted,
+    userInteracted: true
+  };
+  hideFinalScreen();
+  closeSheet();
+  updateProgress();
+  showStartScreen();
+  document.getElementById("input-name").value = "";
+  document.getElementById("send-btn").disabled = false;
+  document.getElementById("send-btn").textContent = "📤 Надіслати вчителю";
+  const statusEl = document.getElementById("send-status");
+  statusEl.className = "status-msg";
+  statusEl.textContent = "";
+}
+
+/* =========================================================
+   ПОДІЇ UI
+   ========================================================= */
+document.getElementById("input-name").addEventListener("input", (e) => {
+  document.getElementById("start-btn").disabled = e.target.value.trim().length < 2;
+});
+
+document.getElementById("start-btn").addEventListener("click", () => {
+  initAudio();
+  SFX.click();
+
+  state.name = document.getElementById("input-name").value.trim();
+  state.className = document.getElementById("input-class").value;
+  state.startedAt = Date.now();
+  state.userInteracted = true;
+  saveState();
+
+  hideStartScreen();
+  updateProgress();
+
+  // Автоматично відкриваємо першу точку
+  setTimeout(() => {
+    openPoint(POINTS[0]);
+  }, 400);
+});
+
+document.getElementById("sheet-close").addEventListener("click", () => {
+  closeSheet();
+});
+
+document.getElementById("mute-btn").addEventListener("click", () => {
+  state.muted = !state.muted;
+  document.getElementById("mute-btn").textContent = state.muted ? "🔇" : "🔊";
+  saveState();
+  if (!state.muted) {
+    initAudio();
+    SFX.click();
+  }
+});
+
+document.getElementById("send-btn").addEventListener("click", () => {
+  SFX.click();
+  sendResults();
+});
+
+document.getElementById("copy-btn").addEventListener("click", () => {
+  SFX.click();
+  copyResult();
+});
+
+document.getElementById("restart-btn").addEventListener("click", () => {
+  SFX.click();
+  restartQuest();
+});
+
+/* =========================================================
+   ЗАПУСК
+   ========================================================= */
+function boot() {
+  initMap();
+
+  // Відновлення стану
+  const saved = loadState();
+  if (saved && saved.name) {
+    state.name = saved.name;
+    state.className = saved.className || "7-А";
+    state.completedPoints = saved.completedPoints || {};
+    state.startedAt = saved.startedAt || Date.now();
+    state.muted = !!saved.muted;
+    document.getElementById("mute-btn").textContent = state.muted ? "🔇" : "🔊";
+
+    if (Object.keys(state.completedPoints).length === POINTS.length) {
+      // Вже пройдено — показуємо фінал
+      hideStartScreen();
+      showFinalScreen();
+    } else {
+      // Продовжуємо
+      document.getElementById("input-name").value = state.name;
+      document.getElementById("input-class").value = state.className;
+      document.getElementById("start-btn").disabled = false;
+    }
+  }
+
+  updateProgress();
+}
+
+// Leaflet завантажується синхронно, але на всяк випадок
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", boot);
+} else {
+  boot();
+}
+
+// Заборона контекстного меню на карті (щоб не заважало на мобільних)
+document.getElementById("map").addEventListener("contextmenu", (e) => e.preventDefault());
+
+// Перший тап — ініціалізація аудіо (вимога iOS Safari / Chrome)
+document.addEventListener("pointerdown", function once() {
+  initAudio();
+  document.removeEventListener("pointerdown", once);
+}, { once: true });
+</script>
+
+</body>
+</html>
