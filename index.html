@@ -43,12 +43,11 @@
     inset: 0;
     width: 100%;
     height: 100dvh;
-    height: 100vh; /* fallback */
+    height: 100vh;
     overflow: hidden;
   }
   @supports (height: 100dvh) { #app { height: 100dvh; } }
 
-  /* ===== КАРТА ===== */
   #map {
     position: absolute;
     inset: 0;
@@ -58,7 +57,6 @@
   .leaflet-container { background: #a5d8dd; font-family: inherit; }
   .leaflet-control-attribution { font-size: 10px; }
 
-  /* ===== FALLBACK SVG ===== */
   #fallback-map {
     position: absolute;
     inset: 0;
@@ -68,7 +66,6 @@
   }
   #fallback-map svg { width: 100%; height: 100%; display: block; }
 
-  /* ===== ВЕРХНЯ ПАНЕЛЬ ===== */
   #topbar {
     position: absolute;
     top: calc(var(--safe-top) + 8px);
@@ -138,7 +135,22 @@
   }
   .icon-btn:active { transform: scale(0.92); }
 
-  /* ===== МАРКЕРИ ТОЧОК ===== */
+  #send-top-btn {
+    width: auto;
+    min-width: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    gap: 4px;
+    display: flex;
+    align-items: center;
+  }
+  #send-top-btn.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
   .quest-marker {
     width: 48px; height: 48px;
     display: flex; align-items: center; justify-content: center;
@@ -170,7 +182,6 @@
     50% { transform: scale(1.12); box-shadow: 0 4px 16px rgba(20,184,166,0.6), 0 0 0 3px #fff; }
   }
 
-  /* ===== BOTTOM SHEET / SIDE PANEL ===== */
   #sheet {
     position: absolute;
     left: 0;
@@ -362,9 +373,7 @@
   }
   .done-btn:active { transform: scale(0.98); }
   .done-btn:disabled { background: #cbd5e1; cursor: default; }
-  .done-btn.primary { background: var(--accent); }
 
-  /* ===== СТАРТОВИЙ ЕКРАН ===== */
   #start-screen, #final-screen {
     position: absolute;
     inset: 0;
@@ -391,11 +400,7 @@
     max-width: 440px;
     width: 100%;
   }
-  .start-card h1 {
-    font-size: 26px;
-    margin: 0 0 6px;
-    line-height: 1.15;
-  }
+  .start-card h1 { font-size: 26px; margin: 0 0 6px; line-height: 1.15; }
   .start-card .emoji { font-size: 56px; margin-bottom: 8px; display: block; }
   .start-card p { font-size: 15px; opacity: 0.85; margin: 0 0 20px; line-height: 1.5; }
 
@@ -414,7 +419,7 @@
     border-radius: 14px;
     border: 2px solid rgba(255,255,255,0.2);
     background: rgba(255,255,255,0.95);
-    font-size: 16px; /* >=16px щоб iOS не робив зум */
+    font-size: 16px;
     color: var(--text);
     font-family: inherit;
     outline: none;
@@ -439,7 +444,6 @@
   .start-btn:active { transform: scale(0.97); }
   .start-btn:disabled { background: #94a3b8; cursor: default; }
 
-  /* ===== ФІНАЛЬНИЙ ЕКРАН ===== */
   .final-card {
     background: rgba(255,255,255,0.08);
     backdrop-filter: blur(12px);
@@ -491,11 +495,7 @@
   .status-msg.err { background: rgba(220,38,38,0.25); border: 1px solid rgba(220,38,38,0.6); }
   .status-msg.info { background: rgba(59,130,246,0.25); border: 1px solid rgba(59,130,246,0.6); }
 
-  .final-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
+  .final-actions { display: flex; flex-direction: column; gap: 10px; }
   .final-actions button {
     min-height: 52px;
     border-radius: 14px;
@@ -512,7 +512,6 @@
   .btn-restart { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25) !important; }
   .btn-copy { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2) !important; font-size: 14px !important; min-height: 46px !important; }
 
-  /* ===== TOAST ===== */
   #toast {
     position: absolute;
     left: 50%;
@@ -534,7 +533,6 @@
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-  /* ===== 3D CHARACTER CANVAS ===== */
   #char-canvas {
     position: absolute;
     inset: 0;
@@ -544,20 +542,17 @@
     height: 100%;
   }
 
-  /* ===== ROUTE LINE ===== */
   .route-line {
     stroke-dasharray: 8 8;
     animation: dash 1s linear infinite;
   }
   @keyframes dash { to { stroke-dashoffset: -16; } }
 
-  /* reduced motion */
   @media (prefers-reduced-motion: reduce) {
     * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     .route-line { animation: none; }
   }
 
-  /* scrollbar приховати */
   #sheet::-webkit-scrollbar { width: 4px; }
   #sheet::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
 </style>
@@ -565,7 +560,6 @@
 <body>
 
 <div id="app">
-  <!-- FALLBACK SVG (показується якщо тайли не завантажились) -->
   <div id="fallback-map">
     <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -574,35 +568,28 @@
         </pattern>
       </defs>
       <rect width="800" height="600" fill="url(#grid)"/>
-      <!-- Спрощений контур Австралії -->
       <path d="M 200 380 Q 160 340 175 290 Q 190 240 230 215 Q 270 190 320 185 Q 380 180 430 195 Q 490 215 530 255 Q 565 295 560 340 Q 555 390 520 415 Q 480 440 430 445 Q 380 450 330 440 Q 280 430 240 410 Q 210 395 200 380 Z"
             fill="#d9b38c" stroke="#8b5e3c" stroke-width="3"/>
-      <!-- Тасманія -->
       <ellipse cx="530" cy="490" rx="18" ry="22" fill="#d9b38c" stroke="#8b5e3c" stroke-width="3"/>
-      <!-- Підписи океанів -->
       <text x="100" y="150" font-size="22" fill="rgba(255,255,255,0.7)" font-weight="600">Індійський океан</text>
       <text x="580" y="200" font-size="22" fill="rgba(255,255,255,0.7)" font-weight="600" text-anchor="end">Тихий океан</text>
       <text x="400" y="570" font-size="18" fill="rgba(255,255,255,0.6)" text-anchor="middle" font-weight="600">Південний океан</text>
     </svg>
   </div>
 
-  <!-- КАРТА -->
   <div id="map"></div>
-
-  <!-- 3D КАНВАС ПЕРСОНАЖА -->
   <canvas id="char-canvas"></canvas>
 
-  <!-- ВЕРХНЯ ПАНЕЛЬ -->
   <div id="topbar">
     <div class="pill" id="progress-pill">
       <span>🗺️</span>
       <div id="progress-bar"><div id="progress-fill"></div></div>
       <span id="progress-text">0/5</span>
     </div>
+    <button class="icon-btn" id="send-top-btn" aria-label="Надіслати вчителю" title="Надіслати вчителю">📤</button>
     <button class="icon-btn" id="mute-btn" aria-label="Звук">🔊</button>
   </div>
 
-  <!-- BOTTOM SHEET -->
   <div id="sheet" role="dialog" aria-modal="false" aria-label="Інформація про точку">
     <div class="sheet-handle"></div>
     <div class="sheet-header">
@@ -615,7 +602,6 @@
     <div id="sheet-content"></div>
   </div>
 
-  <!-- СТАРТОВИЙ ЕКРАН -->
   <div id="start-screen">
     <div class="start-card">
       <span class="emoji">🇦🇺</span>
@@ -632,7 +618,8 @@
           <option value="7-А">7-А</option>
           <option value="7-Б">7-Б</option>
           <option value="7-В">7-В</option>
-          <option value="7 клас">7 клас</option>
+          <option value="7-Г">7-Г</option>
+          <option value="7-Д">7-Д</option>
         </select>
       </div>
 
@@ -640,7 +627,6 @@
     </div>
   </div>
 
-  <!-- ФІНАЛЬНИЙ ЕКРАН -->
   <div id="final-screen">
     <div class="final-card">
       <span class="badge">🏆</span>
@@ -664,7 +650,6 @@
     </div>
   </div>
 
-  <!-- TOAST -->
   <div id="toast"></div>
 </div>
 
@@ -676,26 +661,21 @@
    КОНФІГУРАЦІЯ
    ========================================================= */
 const CONFIG = {
-  // Вставте URL вашого Google Apps Script Web App (див. інструкцію)
   SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyzybqxCQ43x7zv-Q3mnMJTfCArPU8mQ4CeLGn2IMhXW3GzYYS-lc2IjeQZuH7NSoz4/exec",
   EMAIL_FALLBACK: "23lessa32@ilschool6.com",
   STORAGE_KEY: "australia_quest_v1",
-  MIN_TIME_MS: 30000 // мінімальний час проходження (для статистики)
+  MIN_TIME_MS: 30000
 };
 
 /* =========================================================
-   ТОЧКИ МАРШРУТУ
+   ТОЧКИ МАРШРУТУ (без змін)
    ========================================================= */
 const POINTS = [
   {
-    id: "sydney",
-    num: 1,
-    name: "Сідней",
-    subtitle: "Східне узбережжя",
+    id: "sydney", num: 1, name: "Сідней", subtitle: "Східне узбережжя",
     lat: -33.8688, lng: 151.2093,
     text: "Найбільший мегаполіс Австралії. Тут проживає понад 5 млн людей — це найщільніше заселена територія країни. Місто розкинулось навколо бухти Порт-Джексон, де стоїть всесвітньовідомий Сіднейський оперний театр.",
-    video: "./videos/sydney.mp4",
-    poster: "./videos/sydney.jpg",
+    video: "./videos/sydney.mp4", poster: "./videos/sydney.jpg",
     quiz: {
       q: "Чому Сідней називають найбільш заселеним містом Австралії?",
       options: [
@@ -708,14 +688,10 @@ const POINTS = [
     mapTask: "На контурній карті познач Сідней (точка на східному узбережжі) та підпиши: «Найбільший мегаполіс, понад 5 млн осіб»."
   },
   {
-    id: "canberra",
-    num: 2,
-    name: "Канберра",
-    subtitle: "Південний схід, столиця",
+    id: "canberra", num: 2, name: "Канберра", subtitle: "Південний схід, столиця",
     lat: -35.2809, lng: 149.1300,
     text: "Канберра — столиця Австралії. Її спеціально збудували між Сіднеєм і Мельбурном як компроміс, щоб жодне з цих двох міст не отримало перевагу. Місто сплановане за проєктом архітектора Волтера Берлі Гріффіна.",
-    video: "./videos/canberra.mp4",
-    poster: "./videos/canberra.jpg",
+    video: "./videos/canberra.mp4", poster: "./videos/canberra.jpg",
     quiz: {
       q: "Чому столицю Австралії збудували саме в Канберрі?",
       options: [
@@ -728,14 +704,10 @@ const POINTS = [
     mapTask: "Познач Канберру (столиця) та підпиши: «Столиця-компроміс між Сіднеєм і Мельбурном»."
   },
   {
-    id: "melbourne",
-    num: 3,
-    name: "Мельбурн",
-    subtitle: "Південний схід, пояс густоти",
+    id: "melbourne", num: 3, name: "Мельбурн", subtitle: "Південний схід, пояс густоти",
     lat: -37.8136, lng: 144.9631,
     text: "Мельбурн — друге за населенням місто Австралії (понад 5 млн осіб). Разом із Сіднеєм і Канберрою він формує так званий «пояс високої густоти населення» на південному сході країни — тут живе більшість австралійців.",
-    video: "./videos/melbourne.mp4",
-    poster: "./videos/melbourne.jpg",
+    video: "./videos/melbourne.mp4", poster: "./videos/melbourne.jpg",
     quiz: {
       q: "Що таке «пояс високої густоти населення» Австралії?",
       options: [
@@ -748,14 +720,10 @@ const POINTS = [
     mapTask: "Познач Мельбурн, з’єднай його із Сіднеєм і Канберрою та заштрихуй зону «поясу густоти населення»."
   },
   {
-    id: "uluru",
-    num: 4,
-    name: "Улуру / Аліс-Спрингс",
-    subtitle: "Аутбек, центр",
+    id: "uluru", num: 4, name: "Улуру / Аліс-Спрингс", subtitle: "Аутбек, центр",
     lat: -25.3444, lng: 131.0369,
     text: "Улуру (Ейєрс-Рок) — гігантський скельний масив у самому серці Австралії, в пустелі. Це священне місце аборигенів. Навколо — Аутбек: величезні пусті простори з надзвичайно низькою густотою населення. Найближче місто — Аліс-Спрингс.",
-    video: "./videos/uluru.mp4",
-    poster: "./videos/uluru.jpg",
+    video: "./videos/uluru.mp4", poster: "./videos/uluru.jpg",
     quiz: {
       q: "Що таке Аутбек?",
       options: [
@@ -768,14 +736,10 @@ const POINTS = [
     mapTask: "Познач Улуру та Аліс-Спрингс у центрі материка, підпиши: «Аутбек — пустеля, низька густота, земля аборигенів»."
   },
   {
-    id: "perth",
-    num: 5,
-    name: "Перт",
-    subtitle: "Західне узбережжя",
+    id: "perth", num: 5, name: "Перт", subtitle: "Західне узбережжя",
     lat: -31.9505, lng: 115.8605,
     text: "Перт — найбільше місто західного узбережжя (понад 2 млн осіб). Він розташований дуже далеко від решти великих міст країни: до Сіднея — понад 3 900 км. Тому Перт називають «ізольованим мегаполісом».",
-    video: "./videos/perth.mp4",
-    poster: "./videos/perth.jpg",
+    video: "./videos/perth.mp4", poster: "./videos/perth.jpg",
     quiz: {
       q: "Чому Перт називають «ізольованим мегаполісом»?",
       options: [
@@ -796,19 +760,19 @@ let state = {
   name: "",
   className: "7-А",
   currentPoint: null,
-  completedPoints: {}, // id -> { correctFirst: bool }
+  completedPoints: {},
   startedAt: null,
   muted: false,
   userInteracted: false
 };
 
 let map, markerLayers = {}, routeLine = null;
-let currentRouteLatLngs = [];
 let charAnim = null;
+let charStatic = null; // статична позиція персонажа (коли не рухається)
 let audioCtx = null;
 
 /* =========================================================
-   ЗБЕРЕЖЕННЯ / ЗАВАНТАЖЕННЯ
+   ЗБЕРЕЖЕННЯ
    ========================================================= */
 function saveState() {
   try {
@@ -819,23 +783,20 @@ function saveState() {
       startedAt: state.startedAt,
       muted: state.muted
     }));
-  } catch (e) { /* ignore */ }
+  } catch (e) {}
 }
-
 function loadState() {
   try {
     const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
+    return raw ? JSON.parse(raw) : null;
   } catch (e) { return null; }
 }
-
 function clearState() {
   try { localStorage.removeItem(CONFIG.STORAGE_KEY); } catch (e) {}
 }
 
 /* =========================================================
-   ЗВУК (Web Audio API — процедурний, 0 КБ)
+   ЗВУК
    ========================================================= */
 function initAudio() {
   if (audioCtx) return;
@@ -844,7 +805,6 @@ function initAudio() {
     audioCtx = new AC();
   } catch (e) { audioCtx = null; }
 }
-
 function playTone(freq, duration, type = "sine", gain = 0.15, delay = 0) {
   if (!audioCtx || state.muted) return;
   if (audioCtx.state === "suspended") audioCtx.resume();
@@ -860,7 +820,6 @@ function playTone(freq, duration, type = "sine", gain = 0.15, delay = 0) {
   osc.start(t0);
   osc.stop(t0 + duration + 0.02);
 }
-
 const SFX = {
   click() { playTone(520, 0.08, "sine", 0.1); },
   move() { playTone(220, 0.15, "triangle", 0.05); },
@@ -893,10 +852,9 @@ function showToast(msg, ms = 2200) {
 }
 
 /* =========================================================
-   ІНІЦІАЛІЗАЦІЯ КАРТИ
+   КАРТА — виправлена ініціалізація
    ========================================================= */
 function initMap() {
-  // Обмеження перегляду навколо Австралії
   const bounds = L.latLngBounds([-46, 108], [-8, 158]);
 
   map = L.map("map", {
@@ -907,17 +865,20 @@ function initMap() {
     maxBounds: bounds.pad(0.3),
     maxBoundsViscosity: 0.8,
     zoomControl: false,
-    attributionControl: true
+    attributionControl: true,
+    preferCanvas: true,
+    fadeAnimation: false,
+    zoomAnimation: true
   });
 
-  // Основний шар тайлів — CartoDB Positron (без API-ключа)
+  // Основний шар — CartoDB Positron (без crossOrigin, щоб не ламати iOS)
   const tileLayer = L.tileLayer(
     "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
     {
       attribution: '&copy; OpenStreetMap, &copy; CARTO',
       subdomains: "abcd",
       maxZoom: 19,
-      crossOrigin: true
+      detectRetina: false
     }
   );
 
@@ -926,28 +887,38 @@ function initMap() {
   tileLayer.on("tileerror", () => { tileErrors++; checkFallback(); });
   tileLayer.on("tileload", () => { tilesLoaded++; });
   tileLayer.on("load", () => {
-    // Якщо завантажилось мало тайлів — показуємо fallback
     if (tilesLoaded < 3) showFallback();
   });
 
   tileLayer.addTo(map);
 
+  // Другий резервний шар OSM — додається лише якщо CartoDB не відповів
+  function tryOSM() {
+    const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; OpenStreetMap',
+      maxZoom: 19
+    });
+    osm.addTo(map);
+    tileLayer.remove();
+  }
+
   function checkFallback() {
     if (tileErrors >= 4 && tilesLoaded === 0) {
-      showFallback();
+      // спробувати OSM, потім SVG
+      tryOSM();
+      setTimeout(() => {
+        if (tilesLoaded === 0) showFallback();
+      }, 2500);
     }
   }
 
   function showFallback() {
     document.getElementById("fallback-map").style.display = "block";
-    document.getElementById("map").style.opacity = "0";
+    document.getElementById("map").style.opacity = "0.001";
     showToast("Карта в офлайн-режимі", 2500);
   }
 
-  // Підганяємо під екран
-  map.fitBounds(bounds, { padding: [20, 20] });
-
-  // Додаємо маркери точок
+  // Додаємо маркери
   POINTS.forEach(p => {
     const icon = L.divIcon({
       className: "quest-marker",
@@ -959,10 +930,32 @@ function initMap() {
     marker.on("click", () => openPoint(p));
     markerLayers[p.id] = { marker, point: p };
   });
+
+  // КРИТИЧНО: перерахувати розмір карти після рендеру
+  requestAnimationFrame(() => {
+    map.invalidateSize();
+    map.fitBounds(bounds, { padding: [20, 20] });
+    // Поставити машину в стартову точку
+    setStaticCharacter(POINTS[0]);
+  });
+  setTimeout(() => {
+    map.invalidateSize();
+    map.fitBounds(bounds, { padding: [20, 20] });
+    if (charStatic) renderCharacter();
+  }, 300);
+  setTimeout(() => {
+    map.invalidateSize();
+    if (charStatic) renderCharacter();
+  }, 1000);
+
+  map.on("resize", () => {
+    map.invalidateSize();
+    if (charStatic || charAnim) renderCharacter();
+  });
 }
 
 /* =========================================================
-   ОНОВЛЕННЯ МАРКЕРІВ / ПРОГРЕСУ
+   ПРОГРЕС
    ========================================================= */
 function updateProgress() {
   const done = Object.keys(state.completedPoints).length;
@@ -970,7 +963,6 @@ function updateProgress() {
   document.getElementById("progress-text").textContent = `${done}/${total}`;
   document.getElementById("progress-fill").style.width = `${(done / total) * 100}%`;
 
-  // Оновлюємо стилі маркерів
   POINTS.forEach(p => {
     const el = document.getElementById(`marker-${p.id}`);
     if (!el) return;
@@ -980,7 +972,7 @@ function updateProgress() {
 }
 
 /* =========================================================
-   ВІДКРИТТЯ ТОЧКИ (BOTTOM SHEET)
+   ВІДКРИТТЯ ТОЧКИ
    ========================================================= */
 function openPoint(point) {
   state.currentPoint = point;
@@ -1023,7 +1015,6 @@ function openPoint(point) {
     </button>
   `;
 
-  // Відео: не завантажувати наперед
   const video = document.getElementById("point-video");
   if (video) {
     video.addEventListener("error", () => {
@@ -1032,7 +1023,6 @@ function openPoint(point) {
     });
   }
 
-  // Обробка квізу
   let answeredCorrect = false;
   let firstAttemptCorrect = false;
   const optionsEl = document.getElementById("quiz-options");
@@ -1048,12 +1038,9 @@ function openPoint(point) {
       btn.classList.add("correct");
       feedbackEl.className = "quiz-feedback show ok";
       feedbackEl.textContent = "✅ Правильно! " + point.quiz.hint;
-      if (!answeredCorrect && !firstAttemptCorrect) {
-        firstAttemptCorrect = true;
-      }
+      if (!answeredCorrect && !firstAttemptCorrect) firstAttemptCorrect = true;
       answeredCorrect = true;
       SFX.correct();
-      // Блокуємо всі
       optionsEl.querySelectorAll(".quiz-option").forEach(b => b.disabled = true);
     } else {
       btn.classList.add("wrong");
@@ -1064,7 +1051,6 @@ function openPoint(point) {
     }
   });
 
-  // Кнопка "пройдено"
   const doneBtn = document.getElementById("done-btn");
   if (!alreadyDone) {
     doneBtn.addEventListener("click", () => {
@@ -1079,13 +1065,10 @@ function openPoint(point) {
       doneBtn.textContent = "✅ Точку пройдено";
       updateProgress();
 
-      // Переміщення персонажа до наступної точки
       const nextIdx = POINTS.findIndex(p => p.id === point.id) + 1;
       if (nextIdx < POINTS.length) {
-        const nextPoint = POINTS[nextIdx];
-        animateMoveTo(point, nextPoint);
+        animateMoveTo(point, POINTS[nextIdx]);
       } else {
-        // Всі точки пройдено? Перевіряємо
         if (Object.keys(state.completedPoints).length === POINTS.length) {
           setTimeout(() => {
             closeSheet();
@@ -1097,7 +1080,6 @@ function openPoint(point) {
   }
 
   sheet.classList.add("open");
-  // Прокрутити вгору
   sheet.scrollTop = 0;
 }
 
@@ -1108,7 +1090,7 @@ function closeSheet() {
 }
 
 /* =========================================================
-   АНІМАЦІЯ ПЕРЕМІЩЕННЯ ПЕРСОНАЖА
+   ПЕРСОНАЖ — ВИПРАВЛЕНЕ МАЛЮВАННЯ
    ========================================================= */
 const charCanvas = document.getElementById("char-canvas");
 const charCtx = charCanvas.getContext("2d");
@@ -1121,28 +1103,41 @@ function resizeCanvas() {
   charCanvas.style.height = window.innerHeight + "px";
   charCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-window.addEventListener("resize", resizeCanvas);
+window.addEventListener("resize", () => {
+  resizeCanvas();
+  if (charStatic || charAnim) renderCharacter();
+});
 resizeCanvas();
 
-// Перетворення lat/lng у пікселі екрана
 function latLngToScreen(lat, lng) {
+  if (!map) return { x: 0, y: 0 };
   const pt = map.latLngToContainerPoint([lat, lng]);
   return { x: pt.x, y: pt.y };
 }
 
-// Малювання 3D-позашляховика (ізометричний стиль)
+/**
+ * Малюємо машину так, щоб вона завжди була «дахом вгору».
+ * За замовчуванням машина намальована НОСОМ ВПРАВО (кут 0).
+ * При русі вліво/вправо/вгору/вниз — обмежуємо кут діапазоном [-90°, +90°],
+ * щоб дах ніколи не опинявся знизу.
+ */
 function drawCamper(ctx, x, y, angle, scale = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
 
-  // Тінь
+  // Тінь (завжди під машиною, не обертається)
   ctx.beginPath();
-  ctx.ellipse(0, 18, 22, 7, 0, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.ellipse(0, 20, 24, 7, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
   ctx.fill();
 
-  ctx.rotate(angle);
+  // Обмежуємо кут, щоб дах завжди був зверху
+  let a = angle;
+  if (a > Math.PI / 2) a -= Math.PI;
+  if (a < -Math.PI / 2) a += Math.PI;
+
+  ctx.rotate(a);
 
   // Корпус (червоний)
   ctx.fillStyle = "#dc2626";
@@ -1153,13 +1148,13 @@ function drawCamper(ctx, x, y, angle, scale = 1) {
   ctx.fill();
   ctx.stroke();
 
-  // Дах (світліший)
+  // Дах (світліший) — зверху
   ctx.fillStyle = "#ef4444";
   ctx.beginPath();
   ctx.roundRect(-18, -18, 36, 8, 4);
   ctx.fill();
 
-  // Лобове скло
+  // Лобове скло — справа (ніс)
   ctx.fillStyle = "#bae6fd";
   ctx.beginPath();
   ctx.roundRect(10, -12, 10, 10, 3);
@@ -1167,13 +1162,13 @@ function drawCamper(ctx, x, y, angle, scale = 1) {
   ctx.strokeStyle = "#0369a1";
   ctx.stroke();
 
-  // Заднє скло
+  // Заднє скло — зліва
   ctx.fillStyle = "#bae6fd";
   ctx.beginPath();
   ctx.roundRect(-20, -12, 8, 9, 2);
   ctx.fill();
 
-  // Колеса
+  // Колеса — знизу
   ctx.fillStyle = "#1f2937";
   ctx.beginPath();
   ctx.arc(-12, 12, 5, 0, Math.PI * 2);
@@ -1191,7 +1186,7 @@ function drawCamper(ctx, x, y, angle, scale = 1) {
   ctx.arc(12, 12, 2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Фари
+  // Фари — спереду (справа)
   ctx.fillStyle = "#fde047";
   ctx.beginPath();
   ctx.arc(22, -2, 2.5, 0, Math.PI * 2);
@@ -1200,7 +1195,12 @@ function drawCamper(ctx, x, y, angle, scale = 1) {
   ctx.restore();
 }
 
-// Анімація маршруту між двома точками
+function setStaticCharacter(point) {
+  charStatic = { lat: point.lat, lng: point.lng, angle: 0 };
+  charAnim = null;
+  renderCharacter();
+}
+
 function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
@@ -1209,10 +1209,8 @@ function animateMoveTo(fromPoint, toPoint) {
   const fromLL = L.latLng(fromPoint.lat, fromPoint.lng);
   const toLL = L.latLng(toPoint.lat, toPoint.lng);
 
-  // Малюємо пунктирну лінію
   if (routeLine) map.removeLayer(routeLine);
-  const latlngs = [fromLL, toLL];
-  routeLine = L.polyline(latlngs, {
+  routeLine = L.polyline([fromLL, toLL], {
     color: "#14b8a6",
     weight: 4,
     opacity: 0.9,
@@ -1220,57 +1218,52 @@ function animateMoveTo(fromPoint, toPoint) {
     className: "route-line"
   }).addTo(map);
 
-  const duration = 1600; // мс
+  const duration = 1600;
   const start = performance.now();
-
   SFX.move();
+
+  // Кут напрямку в екранних координатах (обчислюємо один раз)
+  const screenFrom = latLngToScreen(fromPoint.lat, fromPoint.lng);
+  const screenTo = latLngToScreen(toPoint.lat, toPoint.lng);
+  const baseAngle = Math.atan2(screenTo.y - screenFrom.y, screenTo.x - screenFrom.x);
 
   function frame(now) {
     const t = Math.min((now - start) / duration, 1);
     const eased = easeInOutCubic(t);
 
-    // Інтерполяція lat/lng
     const lat = fromPoint.lat + (toPoint.lat - fromPoint.lat) * eased;
     const lng = fromPoint.lng + (toPoint.lng - fromPoint.lng) * eased;
 
-    // Кут руху
-    const screenFrom = latLngToScreen(fromPoint.lat, fromPoint.lng);
-    const screenTo = latLngToScreen(toPoint.lat, toPoint.lng);
-    const angle = Math.atan2(screenTo.y - screenFrom.y, screenTo.x - screenFrom.x);
-
-    charAnim = { lat, lng, angle, progress: t };
+    charAnim = { lat, lng, angle: baseAngle, progress: t };
+    charStatic = null;
     renderCharacter();
 
-    // Підстрибування
     if (t < 1) {
       requestAnimationFrame(frame);
     } else {
-      // Після завершення — оновлюємо прогресс і показуємо наступну точку
       setTimeout(() => {
         charAnim = null;
+        charStatic = { lat: toPoint.lat, lng: toPoint.lng, angle: baseAngle };
         renderCharacter();
         showToast(`Наступна точка: ${toPoint.num}. ${toPoint.name}`);
       }, 300);
     }
   }
-
   requestAnimationFrame(frame);
 }
 
 function renderCharacter() {
   charCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-  if (!charAnim) return;
+  const c = charAnim || charStatic;
+  if (!c) return;
 
-  const screen = latLngToScreen(charAnim.lat, charAnim.lng);
-  // Підстрибування під час руху
-  const bounce = Math.sin(charAnim.progress * Math.PI * 6) * 3 * (1 - charAnim.progress);
-  drawCamper(charCtx, screen.x, screen.y + bounce, charAnim.angle, 0.9);
+  const screen = latLngToScreen(c.lat, c.lng);
+  let bounce = 0;
+  if (charAnim) {
+    bounce = Math.sin(charAnim.progress * Math.PI * 6) * 3 * (1 - charAnim.progress);
+  }
+  drawCamper(charCtx, screen.x, screen.y + bounce, c.angle || 0, 0.9);
 }
-
-// Оновлення позиції персонажа при русі карти
-map && map.on("move", () => {
-  if (charAnim) renderCharacter();
-});
 
 /* =========================================================
    СТАРТ / ФІНАЛ
@@ -1278,14 +1271,11 @@ map && map.on("move", () => {
 function showStartScreen() {
   document.getElementById("start-screen").style.display = "flex";
 }
-
 function hideStartScreen() {
   document.getElementById("start-screen").style.display = "none";
 }
-
 function showFinalScreen() {
   SFX.finish();
-
   const doneCount = Object.keys(state.completedPoints).length;
   const total = POINTS.length;
   const score = Object.values(state.completedPoints).filter(v => v.correctFirst).length;
@@ -1300,13 +1290,12 @@ function showFinalScreen() {
 
   document.getElementById("final-screen").style.display = "flex";
 }
-
 function hideFinalScreen() {
   document.getElementById("final-screen").style.display = "none";
 }
 
 /* =========================================================
-   ВІДПРАВКА РЕЗУЛЬТАТІВ
+   ВІДПРАВКА
    ========================================================= */
 function buildResultDetails() {
   return POINTS.map(p => {
@@ -1316,30 +1305,40 @@ function buildResultDetails() {
   }).join(", ");
 }
 
-async function sendResults() {
+function getResultPayload() {
   const doneCount = Object.keys(state.completedPoints).length;
   const total = POINTS.length;
   const score = Object.values(state.completedPoints).filter(v => v.correctFirst).length;
   const elapsedMin = state.startedAt
     ? Math.max(1, Math.round((Date.now() - state.startedAt) / 60000))
     : 1;
-
-  const statusEl = document.getElementById("send-status");
-  statusEl.className = "status-msg show info";
-  statusEl.textContent = "⏳ Надсилаємо...";
-
-  const payload = {
-    name: state.name,
-    className: state.className,
+  return {
+    name: state.name || "Не вказано",
+    className: state.className || "7-А",
     score: score,
     maxScore: total,
     pointsDone: doneCount,
     durationMin: elapsedMin,
     details: buildResultDetails()
   };
+}
 
-  const sendBtn = document.getElementById("send-btn");
-  sendBtn.disabled = true;
+async function sendResults(fromFinal = true) {
+  if (!state.name) {
+    showToast("Спочатку введи ім’я на стартовому екрані");
+    return;
+  }
+  const payload = getResultPayload();
+  const statusEl = document.getElementById("send-status");
+  const sendBtn = fromFinal ? document.getElementById("send-btn") : document.getElementById("send-top-btn");
+
+  if (fromFinal) {
+    statusEl.className = "status-msg show info";
+    statusEl.textContent = "⏳ Надсилаємо...";
+    sendBtn.disabled = true;
+  } else {
+    sendBtn.classList.add("disabled");
+  }
 
   try {
     await fetch(CONFIG.SCRIPT_URL, {
@@ -1349,38 +1348,38 @@ async function sendResults() {
       body: JSON.stringify(payload)
     });
 
-    // no-cors не дає прочитати відповідь, тому вважаємо успіхом
-    statusEl.className = "status-msg show ok";
-    statusEl.textContent = "✅ Результат надіслано вчителю!";
-    try {
-      localStorage.setItem(CONFIG.STORAGE_KEY + "_sent", "1");
-    } catch (e) {}
-    sendBtn.textContent = "✅ Надіслано";
+    if (fromFinal) {
+      statusEl.className = "status-msg show ok";
+      statusEl.textContent = "✅ Результат надіслано вчителю!";
+      sendBtn.textContent = "✅ Надіслано";
+    } else {
+      sendBtn.classList.remove("disabled");
+      sendBtn.textContent = "✅";
+      setTimeout(() => { sendBtn.textContent = "📤"; }, 2500);
+    }
+    try { localStorage.setItem(CONFIG.STORAGE_KEY + "_sent", "1"); } catch (e) {}
     showToast("Результат надіслано!");
   } catch (err) {
-    statusEl.className = "status-msg show err";
-    statusEl.textContent = "📡 Немає зв’язку. Спробуй ще раз або скопіюй результат.";
-    sendBtn.disabled = false;
-    sendBtn.textContent = "📤 Спробувати ще раз";
+    if (fromFinal) {
+      statusEl.className = "status-msg show err";
+      statusEl.textContent = "📡 Немає зв’язку. Спробуй ще раз або скопіюй результат.";
+      sendBtn.disabled = false;
+      sendBtn.textContent = "📤 Спробувати ще раз";
+    } else {
+      sendBtn.classList.remove("disabled");
+      showToast("📡 Немає зв’язку. Спробуй ще раз");
+    }
   }
 }
 
 function copyResult() {
-  const doneCount = Object.keys(state.completedPoints).length;
-  const total = POINTS.length;
-  const score = Object.values(state.completedPoints).filter(v => v.correctFirst).length;
-  const elapsedMin = state.startedAt
-    ? Math.max(1, Math.round((Date.now() - state.startedAt) / 60000))
-    : 1;
-
-  const text = `Австралія — квест\nУчень: ${state.name}\nКлас: ${state.className}\nБали: ${score}/${total}\nТочок: ${doneCount}/${total}\nЧас: ${elapsedMin} хв\nДеталі: ${buildResultDetails()}`;
+  const payload = getResultPayload();
+  const text = `Австралія — квест\nУчень: ${payload.name}\nКлас: ${payload.className}\nБали: ${payload.score}/${payload.maxScore}\nТочок: ${payload.pointsDone}/5\nЧас: ${payload.durationMin} хв\nДеталі: ${payload.details}`;
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(() => {
       showToast("📋 Результат скопійовано!");
-    }).catch(() => {
-      fallbackCopy(text);
-    });
+    }).catch(() => fallbackCopy(text));
   } else {
     fallbackCopy(text);
   }
@@ -1427,6 +1426,8 @@ function restartQuest() {
   const statusEl = document.getElementById("send-status");
   statusEl.className = "status-msg";
   statusEl.textContent = "";
+  // Поставити машину в стартову точку
+  if (POINTS.length) setStaticCharacter(POINTS[0]);
 }
 
 /* =========================================================
@@ -1439,39 +1440,33 @@ document.getElementById("input-name").addEventListener("input", (e) => {
 document.getElementById("start-btn").addEventListener("click", () => {
   initAudio();
   SFX.click();
-
   state.name = document.getElementById("input-name").value.trim();
   state.className = document.getElementById("input-class").value;
   state.startedAt = Date.now();
   state.userInteracted = true;
   saveState();
-
   hideStartScreen();
   updateProgress();
-
-  // Автоматично відкриваємо першу точку
-  setTimeout(() => {
-    openPoint(POINTS[0]);
-  }, 400);
+  setTimeout(() => openPoint(POINTS[0]), 400);
 });
 
-document.getElementById("sheet-close").addEventListener("click", () => {
-  closeSheet();
-});
+document.getElementById("sheet-close").addEventListener("click", closeSheet);
 
 document.getElementById("mute-btn").addEventListener("click", () => {
   state.muted = !state.muted;
   document.getElementById("mute-btn").textContent = state.muted ? "🔇" : "🔊";
   saveState();
-  if (!state.muted) {
-    initAudio();
-    SFX.click();
-  }
+  if (!state.muted) { initAudio(); SFX.click(); }
 });
 
 document.getElementById("send-btn").addEventListener("click", () => {
   SFX.click();
-  sendResults();
+  sendResults(true);
+});
+
+document.getElementById("send-top-btn").addEventListener("click", () => {
+  SFX.click();
+  sendResults(false);
 });
 
 document.getElementById("copy-btn").addEventListener("click", () => {
@@ -1490,7 +1485,6 @@ document.getElementById("restart-btn").addEventListener("click", () => {
 function boot() {
   initMap();
 
-  // Відновлення стану
   const saved = loadState();
   if (saved && saved.name) {
     state.name = saved.name;
@@ -1501,11 +1495,9 @@ function boot() {
     document.getElementById("mute-btn").textContent = state.muted ? "🔇" : "🔊";
 
     if (Object.keys(state.completedPoints).length === POINTS.length) {
-      // Вже пройдено — показуємо фінал
       hideStartScreen();
       showFinalScreen();
     } else {
-      // Продовжуємо
       document.getElementById("input-name").value = state.name;
       document.getElementById("input-class").value = state.className;
       document.getElementById("start-btn").disabled = false;
@@ -1515,17 +1507,14 @@ function boot() {
   updateProgress();
 }
 
-// Leaflet завантажується синхронно, але на всяк випадок
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", boot);
 } else {
   boot();
 }
 
-// Заборона контекстного меню на карті (щоб не заважало на мобільних)
 document.getElementById("map").addEventListener("contextmenu", (e) => e.preventDefault());
 
-// Перший тап — ініціалізація аудіо (вимога iOS Safari / Chrome)
 document.addEventListener("pointerdown", function once() {
   initAudio();
   document.removeEventListener("pointerdown", once);
