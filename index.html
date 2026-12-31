@@ -6,8 +6,7 @@
 <meta name="theme-color" content="#0f766e">
 <title>Австралія: країна, населення — квест</title>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 
 <style>
   :root {
@@ -29,467 +28,198 @@
   html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    font-size: 16px;
-    line-height: 1.4;
-    color: var(--text);
-    background: var(--bg);
-    overscroll-behavior: none;
-    user-select: none;
-    -webkit-user-select: none;
+    font-size: 16px; line-height: 1.4; color: var(--text); background: var(--bg);
+    overscroll-behavior: none; user-select: none; -webkit-user-select: none;
   }
 
-  #app {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100dvh;
-    height: 100vh;
-    overflow: hidden;
-  }
+  #app { position: fixed; inset: 0; width: 100%; height: 100dvh; height: 100vh; overflow: hidden; }
   @supports (height: 100dvh) { #app { height: 100dvh; } }
 
-  #map {
-    position: absolute;
-    inset: 0;
-    background: #a5d8dd;
-    z-index: 1;
-  }
+  /* ===== КАРТА ===== */
+  #map { position: absolute; inset: 0; background: #a5d8dd; z-index: 1; }
   .leaflet-container { background: #a5d8dd; font-family: inherit; }
   .leaflet-control-attribution { font-size: 10px; }
 
+  /* ===== FALLBACK SVG ===== */
   #fallback-map {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    display: none;
+    position: absolute; inset: 0; z-index: 2; display: none;
     background: linear-gradient(180deg, #bfe3ea 0%, #8fc7d3 100%);
   }
   #fallback-map svg { width: 100%; height: 100%; display: block; }
 
+  /* ===== ВЕРХНЯ ПАНЕЛЬ ===== */
   #topbar {
-    position: absolute;
-    top: calc(var(--safe-top) + 8px);
-    left: calc(var(--safe-left) + 8px);
-    right: calc(var(--safe-right) + 8px);
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    pointer-events: none;
+    position: absolute; top: calc(var(--safe-top) + 8px);
+    left: calc(var(--safe-left) + 8px); right: calc(var(--safe-right) + 8px);
+    z-index: 1000; display: flex; align-items: center; gap: 8px; pointer-events: none;
   }
   #topbar > * { pointer-events: auto; }
 
   .pill {
-    background: rgba(255,255,255,0.95);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border-radius: 999px;
-    padding: 8px 14px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
-    font-weight: 600;
-    font-size: 14px;
-    color: var(--text);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
-    min-height: 44px;
+    background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-radius: 999px; padding: 8px 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    font-weight: 600; font-size: 14px; color: var(--text); display: flex; align-items: center; gap: 8px;
+    white-space: nowrap; min-height: 44px;
   }
-
   #progress-pill { flex: 1; justify-content: center; min-width: 0; }
-  #progress-bar {
-    flex: 1;
-    height: 8px;
-    background: #e2e8f0;
-    border-radius: 999px;
-    overflow: hidden;
-    min-width: 60px;
-  }
-  #progress-fill {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, var(--accent-2), var(--accent));
-    border-radius: 999px;
-    transition: width 0.4s ease;
-  }
+  #progress-bar { flex: 1; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; min-width: 60px; }
+  #progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 999px; transition: width 0.4s ease; }
   #progress-text { font-size: 13px; color: var(--muted); }
 
   .icon-btn {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: none;
-    background: rgba(255,255,255,0.95);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
-    font-size: 20px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    transition: transform 0.15s ease, background 0.15s;
-    color: var(--text);
-    flex-shrink: 0;
+    width: 44px; height: 44px; border-radius: 50%; border: none;
+    background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15); font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+    transition: transform 0.15s ease, background 0.15s; color: var(--text); flex-shrink: 0;
   }
   .icon-btn:active { transform: scale(0.92); }
+  #send-top-btn { width: auto; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+  #send-top-btn.disabled { opacity: 0.5; pointer-events: none; }
 
-  #send-top-btn {
-    width: auto;
-    min-width: 44px;
-    padding: 0 12px;
-    border-radius: 999px;
-    font-size: 14px;
-    font-weight: 700;
-    gap: 4px;
-    display: flex;
-    align-items: center;
-  }
-  #send-top-btn.disabled {
-    opacity: 0.5;
-    pointer-events: none;
-  }
-
-  .quest-marker {
-    width: 48px; height: 48px;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer;
-  }
+  /* ===== МАРКЕРИ ===== */
+  .quest-marker { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .quest-marker-inner {
-    width: 40px; height: 40px;
-    border-radius: 50%;
-    background: var(--accent);
-    color: #fff;
-    font-weight: 800;
-    font-size: 16px;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.35), 0 0 0 3px #fff;
-    border: 2px solid var(--accent);
+    width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #fff;
+    font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35), 0 0 0 3px #fff; border: 2px solid var(--accent);
     transition: transform 0.2s ease, background 0.2s;
   }
-  .quest-marker-inner.done {
-    background: var(--ok);
-    border-color: var(--ok);
-  }
-  .quest-marker-inner.active {
-    background: var(--accent-2);
-    border-color: var(--accent-2);
-    animation: pulse 1.5s ease-in-out infinite;
-  }
+  .quest-marker-inner.done { background: var(--ok); border-color: var(--ok); }
+  .quest-marker-inner.active { background: var(--accent-2); border-color: var(--accent-2); animation: pulse 1.5s ease-in-out infinite; }
   @keyframes pulse {
     0%, 100% { transform: scale(1); box-shadow: 0 4px 12px rgba(0,0,0,0.35), 0 0 0 3px #fff; }
     50% { transform: scale(1.12); box-shadow: 0 4px 16px rgba(20,184,166,0.6), 0 0 0 3px #fff; }
   }
 
+  /* ===== BOTTOM SHEET ===== */
   #sheet {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 1500;
-    background: var(--panel);
-    border-radius: 20px 20px 0 0;
-    box-shadow: 0 -8px 30px rgba(0,0,0,0.25);
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 1500;
+    background: var(--panel); border-radius: 20px 20px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,0.25);
     padding: 12px 16px calc(var(--safe-bottom) + 16px);
-    max-height: 75dvh;
-    max-height: 75vh;
-    transform: translateY(110%);
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
+    max-height: 75dvh; max-height: 75vh;
+    transform: translateY(110%); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
   }
   @supports (max-height: 75dvh) { #sheet { max-height: 75dvh; } }
   #sheet.open { transform: translateY(0); }
 
   @media (min-width: 900px) {
     #sheet {
-      left: auto;
-      right: 16px;
-      top: calc(var(--safe-top) + 70px);
-      bottom: 16px;
-      width: 420px;
-      border-radius: 20px;
-      max-height: none;
-      transform: translateX(120%);
+      left: auto; right: 16px; top: calc(var(--safe-top) + 70px); bottom: 16px;
+      width: 420px; border-radius: 20px; max-height: none; transform: translateX(120%);
     }
     #sheet.open { transform: translateX(0); }
   }
 
-  .sheet-handle {
-    width: 44px; height: 5px;
-    background: #cbd5e1;
-    border-radius: 999px;
-    margin: 0 auto 12px;
-  }
+  .sheet-handle { width: 44px; height: 5px; background: #cbd5e1; border-radius: 999px; margin: 0 auto 12px; }
   @media (min-width: 900px) { .sheet-handle { display: none; } }
 
-  .sheet-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 10px;
-  }
-  .sheet-title {
-    font-size: 20px;
-    font-weight: 800;
-    margin: 0;
-    line-height: 1.2;
-  }
-  .sheet-subtitle {
-    font-size: 13px;
-    color: var(--muted);
-    margin: 4px 0 0;
-  }
+  .sheet-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .sheet-title { font-size: 20px; font-weight: 800; margin: 0; line-height: 1.2; }
+  .sheet-subtitle { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
   .close-btn {
-    width: 40px; height: 40px;
-    border-radius: 50%;
-    border: none;
-    background: #f1f5f9;
-    font-size: 20px;
-    cursor: pointer;
-    flex-shrink: 0;
-    color: var(--text);
+    width: 40px; height: 40px; border-radius: 50%; border: none; background: #f1f5f9;
+    font-size: 20px; cursor: pointer; flex-shrink: 0; color: var(--text);
     display: flex; align-items: center; justify-content: center;
   }
   .close-btn:active { background: #e2e8f0; }
 
   .video-wrap {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16/9;
-    background: #000;
-    border-radius: 12px;
-    overflow: hidden;
-    margin: 12px 0;
+    position: relative; width: 100%; aspect-ratio: 16/9; background: #000;
+    border-radius: 12px; overflow: hidden; margin: 12px 0;
   }
-  .video-wrap video {
-    width: 100%; height: 100%;
-    display: block;
-    object-fit: cover;
-  }
+  .video-wrap video { width: 100%; height: 100%; display: block; object-fit: cover; }
   .video-placeholder {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 6px;
     background: linear-gradient(135deg, #1e293b, #334155);
-    color: #cbd5e1;
-    font-size: 13px;
-    text-align: center;
-    padding: 16px;
+    color: #cbd5e1; font-size: 13px; text-align: center; padding: 16px;
   }
 
-  .card-text {
-    font-size: 15px;
-    line-height: 1.5;
-    color: #334155;
-    margin: 0 0 14px;
-  }
+  .card-text { font-size: 15px; line-height: 1.5; color: #334155; margin: 0 0 14px; }
 
-  .quiz-block {
-    background: #f8fafc;
-    border-radius: 14px;
-    padding: 14px;
-    margin-bottom: 14px;
-  }
-  .quiz-question {
-    font-size: 15px;
-    font-weight: 700;
-    margin: 0 0 10px;
-    color: var(--text);
-  }
-  .quiz-options {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
+  .quiz-block { background: #f8fafc; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .quiz-question { font-size: 15px; font-weight: 700; margin: 0 0 10px; color: var(--text); }
+  .quiz-options { display: flex; flex-direction: column; gap: 8px; }
   .quiz-option {
-    min-height: 48px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    border: 2px solid #e2e8f0;
-    background: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--text);
-    cursor: pointer;
-    text-align: left;
-    transition: all 0.15s ease;
-    font-family: inherit;
+    min-height: 48px; padding: 12px 14px; border-radius: 12px; border: 2px solid #e2e8f0;
+    background: #fff; font-size: 15px; font-weight: 600; color: var(--text); cursor: pointer;
+    text-align: left; transition: all 0.15s ease; font-family: inherit;
   }
   .quiz-option:active { transform: scale(0.98); }
-  .quiz-option.correct {
-    background: #dcfce7;
-    border-color: var(--ok);
-    color: #166534;
-  }
-  .quiz-option.wrong {
-    background: #fee2e2;
-    border-color: var(--err);
-    color: #991b1b;
-  }
+  .quiz-option.correct { background: #dcfce7; border-color: var(--ok); color: #166534; }
+  .quiz-option.wrong { background: #fee2e2; border-color: var(--err); color: #991b1b; }
   .quiz-option:disabled { cursor: default; opacity: 0.85; }
 
-  .quiz-feedback {
-    margin-top: 10px;
-    font-size: 14px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    display: none;
-  }
+  .quiz-feedback { margin-top: 10px; font-size: 14px; padding: 10px 12px; border-radius: 10px; display: none; }
   .quiz-feedback.show { display: block; }
   .quiz-feedback.ok { background: #dcfce7; color: #166534; }
   .quiz-feedback.err { background: #fee2e2; color: #991b1b; }
 
   .map-task {
-    background: linear-gradient(135deg, #fef3c7, #fde68a);
-    border-left: 4px solid var(--accent);
-    border-radius: 12px;
-    padding: 12px 14px;
-    margin-bottom: 14px;
-    font-size: 14px;
-    line-height: 1.45;
-    color: #78350f;
+    background: linear-gradient(135deg, #fef3c7, #fde68a); border-left: 4px solid var(--accent);
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px;
+    line-height: 1.45; color: #78350f;
   }
   .map-task strong { display: block; margin-bottom: 4px; font-size: 15px; }
 
   .done-btn {
-    width: 100%;
-    min-height: 52px;
-    border-radius: 14px;
-    border: none;
-    background: var(--accent-2);
-    color: #fff;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: transform 0.15s ease, background 0.15s;
-    font-family: inherit;
+    width: 100%; min-height: 52px; border-radius: 14px; border: none; background: var(--accent-2);
+    color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s; font-family: inherit;
   }
   .done-btn:active { transform: scale(0.98); }
   .done-btn:disabled { background: #cbd5e1; cursor: default; }
 
+  /* ===== СТАРТ / ФІНАЛ ===== */
   #start-screen, #final-screen {
-    position: absolute;
-    inset: 0;
-    z-index: 2000;
+    position: absolute; inset: 0; z-index: 2000;
     background: linear-gradient(160deg, #0f766e 0%, #0f172a 100%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: calc(var(--safe-top) + 24px) 20px calc(var(--safe-bottom) + 24px);
-    color: #fff;
-    text-align: center;
-    overflow-y: auto;
+    color: #fff; text-align: center; overflow-y: auto;
   }
   #final-screen { display: none; }
 
-  .start-card {
-    background: rgba(255,255,255,0.08);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 24px;
-    padding: 28px 22px;
-    max-width: 440px;
-    width: 100%;
+  .start-card, .final-card {
+    background: rgba(255,255,255,0.08); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.15); border-radius: 24px; padding: 28px 22px;
+    max-width: 440px; width: 100%;
   }
   .start-card h1 { font-size: 26px; margin: 0 0 6px; line-height: 1.15; }
   .start-card .emoji { font-size: 56px; margin-bottom: 8px; display: block; }
   .start-card p { font-size: 15px; opacity: 0.85; margin: 0 0 20px; line-height: 1.5; }
 
   .field { margin-bottom: 14px; text-align: left; }
-  .field label {
-    display: block;
-    font-size: 13px;
-    font-weight: 600;
-    margin-bottom: 6px;
-    opacity: 0.9;
-  }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; opacity: 0.9; }
   .field input, .field select {
-    width: 100%;
-    min-height: 52px;
-    padding: 12px 16px;
-    border-radius: 14px;
-    border: 2px solid rgba(255,255,255,0.2);
-    background: rgba(255,255,255,0.95);
-    font-size: 16px;
-    color: var(--text);
-    font-family: inherit;
-    outline: none;
+    width: 100%; min-height: 52px; padding: 12px 16px; border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.95);
+    font-size: 16px; color: var(--text); font-family: inherit; outline: none;
     transition: border-color 0.15s;
   }
   .field input:focus, .field select:focus { border-color: var(--accent); }
 
   .start-btn {
-    width: 100%;
-    min-height: 56px;
-    margin-top: 8px;
-    border-radius: 16px;
-    border: none;
-    background: var(--accent);
-    color: #fff;
-    font-size: 17px;
-    font-weight: 800;
-    cursor: pointer;
-    font-family: inherit;
-    transition: transform 0.15s ease, background 0.15s;
+    width: 100%; min-height: 56px; margin-top: 8px; border-radius: 16px; border: none;
+    background: var(--accent); color: #fff; font-size: 17px; font-weight: 800;
+    cursor: pointer; font-family: inherit; transition: transform 0.15s ease, background 0.15s;
   }
   .start-btn:active { transform: scale(0.97); }
   .start-btn:disabled { background: #94a3b8; cursor: default; }
 
-  .final-card {
-    background: rgba(255,255,255,0.08);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 24px;
-    padding: 28px 22px;
-    max-width: 440px;
-    width: 100%;
-  }
-  .badge {
-    font-size: 64px;
-    margin-bottom: 8px;
-    display: block;
-    animation: bounceIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  @keyframes bounceIn {
-    0% { transform: scale(0.3); opacity: 0; }
-    60% { transform: scale(1.1); }
-    100% { transform: scale(1); opacity: 1; }
-  }
+  .badge { font-size: 64px; margin-bottom: 8px; display: block; animation: bounceIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes bounceIn { 0% { transform: scale(0.3); opacity: 0; } 60% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
   .final-card h2 { font-size: 24px; margin: 0 0 6px; }
   .final-card .subtitle { font-size: 15px; opacity: 0.85; margin: 0 0 18px; }
 
-  .stats-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 18px;
-  }
-  .stat {
-    background: rgba(255,255,255,0.1);
-    border-radius: 14px;
-    padding: 12px;
-    text-align: center;
-  }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .stat { background: rgba(255,255,255,0.1); border-radius: 14px; padding: 12px; text-align: center; }
   .stat .value { font-size: 22px; font-weight: 800; }
   .stat .label { font-size: 11px; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
 
-  .status-msg {
-    font-size: 14px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    margin-bottom: 12px;
-    display: none;
-  }
+  .status-msg { font-size: 14px; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; display: none; }
   .status-msg.show { display: block; }
   .status-msg.ok { background: rgba(22,163,74,0.25); border: 1px solid rgba(22,163,74,0.6); }
   .status-msg.err { background: rgba(220,38,38,0.25); border: 1px solid rgba(220,38,38,0.6); }
@@ -497,14 +227,8 @@
 
   .final-actions { display: flex; flex-direction: column; gap: 10px; }
   .final-actions button {
-    min-height: 52px;
-    border-radius: 14px;
-    border: none;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: inherit;
-    transition: transform 0.15s ease;
+    min-height: 52px; border-radius: 14px; border: none; font-size: 16px; font-weight: 700;
+    cursor: pointer; font-family: inherit; transition: transform 0.15s ease;
   }
   .final-actions button:active { transform: scale(0.98); }
   .btn-send { background: var(--accent-2); color: #fff; }
@@ -513,39 +237,17 @@
   .btn-copy { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2) !important; font-size: 14px !important; min-height: 46px !important; }
 
   #toast {
-    position: absolute;
-    left: 50%;
-    bottom: calc(var(--safe-bottom) + 100px);
-    transform: translate(-50%, 20px);
-    z-index: 3000;
-    background: rgba(15,23,42,0.95);
-    color: #fff;
-    padding: 12px 18px;
-    border-radius: 12px;
-    font-size: 14px;
-    font-weight: 600;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s ease, transform 0.25s ease;
-    max-width: 90vw;
-    text-align: center;
+    position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 100px);
+    transform: translate(-50%, 20px); z-index: 3000; background: rgba(15,23,42,0.95);
+    color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35); opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease; max-width: 90vw; text-align: center;
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-  #char-canvas {
-    position: absolute;
-    inset: 0;
-    z-index: 900;
-    pointer-events: none;
-    width: 100%;
-    height: 100%;
-  }
+  #char-canvas { position: absolute; inset: 0; z-index: 900; pointer-events: none; width: 100%; height: 100%; }
 
-  .route-line {
-    stroke-dasharray: 8 8;
-    animation: dash 1s linear infinite;
-  }
+  .route-line { stroke-dasharray: 8 8; animation: dash 1s linear infinite; }
   @keyframes dash { to { stroke-dashoffset: -16; } }
 
   @media (prefers-reduced-motion: reduce) {
@@ -560,6 +262,7 @@
 <body>
 
 <div id="app">
+  <!-- FALLBACK SVG -->
   <div id="fallback-map">
     <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -607,7 +310,6 @@
       <span class="emoji">🇦🇺</span>
       <h1>Австралія: країна, населення</h1>
       <p>Пройди 5 точок маршруту, подивись відео, дай відповідь на міні-завдання та підготуйся перенести об’єкти в контурну карту.</p>
-
       <div class="field">
         <label for="input-name">Ім’я та прізвище</label>
         <input type="text" id="input-name" placeholder="Наприклад: Іван Петренко" autocomplete="name" maxlength="60">
@@ -622,7 +324,6 @@
           <option value="7-Д">7-Д</option>
         </select>
       </div>
-
       <button class="start-btn" id="start-btn" disabled>Почати подорож 🚀</button>
     </div>
   </div>
@@ -632,16 +333,13 @@
       <span class="badge">🏆</span>
       <h2>Дослідник Австралії!</h2>
       <p class="subtitle" id="final-subtitle">Ти пройшов усі 5 точок маршруту</p>
-
       <div class="stats-grid">
         <div class="stat"><div class="value" id="stat-score">0/5</div><div class="label">Бали</div></div>
         <div class="stat"><div class="value" id="stat-time">0 хв</div><div class="label">Час</div></div>
         <div class="stat"><div class="value" id="stat-points">5/5</div><div class="label">Точок</div></div>
         <div class="stat"><div class="value" id="stat-date">—</div><div class="label">Дата</div></div>
       </div>
-
       <div class="status-msg" id="send-status"></div>
-
       <div class="final-actions">
         <button class="btn-send" id="send-btn">📤 Надіслати вчителю</button>
         <button class="btn-copy" id="copy-btn">📋 Скопіювати результат</button>
@@ -653,8 +351,7 @@
   <div id="toast"></div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
 <script>
 /* =========================================================
@@ -668,7 +365,7 @@ const CONFIG = {
 };
 
 /* =========================================================
-   ТОЧКИ МАРШРУТУ (без змін)
+   ТОЧКИ МАРШРУТУ
    ========================================================= */
 const POINTS = [
   {
@@ -757,18 +454,13 @@ const POINTS = [
    СТАН
    ========================================================= */
 let state = {
-  name: "",
-  className: "7-А",
-  currentPoint: null,
-  completedPoints: {},
-  startedAt: null,
-  muted: false,
-  userInteracted: false
+  name: "", className: "7-А", currentPoint: null,
+  completedPoints: {}, startedAt: null, muted: false, userInteracted: false
 };
 
 let map, markerLayers = {}, routeLine = null;
 let charAnim = null;
-let charStatic = null; // статична позиція персонажа (коли не рухається)
+let charStatic = null;
 let audioCtx = null;
 
 /* =========================================================
@@ -777,23 +469,16 @@ let audioCtx = null;
 function saveState() {
   try {
     localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify({
-      name: state.name,
-      className: state.className,
-      completedPoints: state.completedPoints,
-      startedAt: state.startedAt,
-      muted: state.muted
+      name: state.name, className: state.className,
+      completedPoints: state.completedPoints, startedAt: state.startedAt, muted: state.muted
     }));
   } catch (e) {}
 }
 function loadState() {
-  try {
-    const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) { return null; }
+  try { const raw = localStorage.getItem(CONFIG.STORAGE_KEY); return raw ? JSON.parse(raw) : null; }
+  catch (e) { return null; }
 }
-function clearState() {
-  try { localStorage.removeItem(CONFIG.STORAGE_KEY); } catch (e) {}
-}
+function clearState() { try { localStorage.removeItem(CONFIG.STORAGE_KEY); } catch (e) {} }
 
 /* =========================================================
    ЗВУК
@@ -811,32 +496,18 @@ function playTone(freq, duration, type = "sine", gain = 0.15, delay = 0) {
   const t0 = audioCtx.currentTime + delay;
   const osc = audioCtx.createOscillator();
   const g = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t0);
-  g.gain.setValueAtTime(0, t0);
-  g.gain.linearRampToValueAtTime(gain, t0 + 0.01);
+  osc.type = type; osc.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(gain, t0 + 0.01);
   g.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
   osc.connect(g).connect(audioCtx.destination);
-  osc.start(t0);
-  osc.stop(t0 + duration + 0.02);
+  osc.start(t0); osc.stop(t0 + duration + 0.02);
 }
 const SFX = {
   click() { playTone(520, 0.08, "sine", 0.1); },
   move() { playTone(220, 0.15, "triangle", 0.05); },
-  correct() {
-    playTone(523.25, 0.12, "sine", 0.12, 0);
-    playTone(659.25, 0.12, "sine", 0.12, 0.08);
-    playTone(783.99, 0.2, "sine", 0.12, 0.16);
-  },
-  wrong() {
-    playTone(300, 0.15, "sawtooth", 0.06, 0);
-    playTone(250, 0.2, "sawtooth", 0.06, 0.1);
-  },
-  finish() {
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      playTone(f, 0.25, "sine", 0.13, i * 0.12);
-    });
-  }
+  correct() { playTone(523.25, 0.12, "sine", 0.12, 0); playTone(659.25, 0.12, "sine", 0.12, 0.08); playTone(783.99, 0.2, "sine", 0.12, 0.16); },
+  wrong() { playTone(300, 0.15, "sawtooth", 0.06, 0); playTone(250, 0.2, "sawtooth", 0.06, 0.1); },
+  finish() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.25, "sine", 0.13, i * 0.12)); }
 };
 
 /* =========================================================
@@ -845,14 +516,13 @@ const SFX = {
 let toastTimer = null;
 function showToast(msg, ms = 2200) {
   const el = document.getElementById("toast");
-  el.textContent = msg;
-  el.classList.add("show");
+  el.textContent = msg; el.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("show"), ms);
 }
 
 /* =========================================================
-   КАРТА — виправлена ініціалізація
+   КАРТА — ВИПРАВЛЕНО: OpenStreetMap без API-ключа
    ========================================================= */
 function initMap() {
   const bounds = L.latLngBounds([-46, 108], [-8, 158]);
@@ -861,64 +531,58 @@ function initMap() {
     center: [-27, 133],
     zoom: 4,
     minZoom: 3,
-    maxZoom: 10,
+    maxZoom: 12,
     maxBounds: bounds.pad(0.3),
     maxBoundsViscosity: 0.8,
     zoomControl: false,
     attributionControl: true,
     preferCanvas: true,
-    fadeAnimation: false,
-    zoomAnimation: true
+    fadeAnimation: false
   });
 
-  // Основний шар — CartoDB Positron (без crossOrigin, щоб не ламати iOS)
-  const tileLayer = L.tileLayer(
-    "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    {
-      attribution: '&copy; OpenStreetMap, &copy; CARTO',
-      subdomains: "abcd",
-      maxZoom: 19,
-      detectRetina: false
-    }
-  );
+  // Основний шар — OpenStreetMap (без ключів, працює всюди)
+  const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 19,
+    detectRetina: false
+  });
+
+  // Резервний шар — CartoDB Voyager (якщо OSM заблоковано)
+  const cartoFallback = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    attribution: '&copy; OpenStreetMap, &copy; CARTO',
+    subdomains: "abcd",
+    maxZoom: 19,
+    detectRetina: false
+  });
 
   let tileErrors = 0;
   let tilesLoaded = 0;
-  tileLayer.on("tileerror", () => { tileErrors++; checkFallback(); });
-  tileLayer.on("tileload", () => { tilesLoaded++; });
-  tileLayer.on("load", () => {
-    if (tilesLoaded < 3) showFallback();
-  });
+  osmLayer.on("tileerror", () => { tileErrors++; checkFallback(); });
+  osmLayer.on("tileload", () => { tilesLoaded++; });
+  osmLayer.on("load", () => { if (tilesLoaded < 3) tryCarto(); });
 
-  tileLayer.addTo(map);
-
-  // Другий резервний шар OSM — додається лише якщо CartoDB не відповів
-  function tryOSM() {
-    const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; OpenStreetMap',
-      maxZoom: 19
-    });
-    osm.addTo(map);
-    tileLayer.remove();
+  let cartoTried = false;
+  function tryCarto() {
+    if (cartoTried) return;
+    cartoTried = true;
+    cartoFallback.addTo(map);
+    osmLayer.remove();
+    setTimeout(() => {
+      if (tilesLoaded === 0) showFallback();
+    }, 3000);
   }
-
   function checkFallback() {
-    if (tileErrors >= 4 && tilesLoaded === 0) {
-      // спробувати OSM, потім SVG
-      tryOSM();
-      setTimeout(() => {
-        if (tilesLoaded === 0) showFallback();
-      }, 2500);
-    }
+    if (tileErrors >= 3 && tilesLoaded === 0) tryCarto();
   }
-
   function showFallback() {
     document.getElementById("fallback-map").style.display = "block";
     document.getElementById("map").style.opacity = "0.001";
     showToast("Карта в офлайн-режимі", 2500);
   }
 
-  // Додаємо маркери
+  osmLayer.addTo(map);
+
+  // Маркери
   POINTS.forEach(p => {
     const icon = L.divIcon({
       className: "quest-marker",
@@ -931,11 +595,10 @@ function initMap() {
     markerLayers[p.id] = { marker, point: p };
   });
 
-  // КРИТИЧНО: перерахувати розмір карти після рендеру
+  // Перерахунок розміру карти
   requestAnimationFrame(() => {
     map.invalidateSize();
     map.fitBounds(bounds, { padding: [20, 20] });
-    // Поставити машину в стартову точку
     setStaticCharacter(POINTS[0]);
   });
   setTimeout(() => {
@@ -962,7 +625,6 @@ function updateProgress() {
   const total = POINTS.length;
   document.getElementById("progress-text").textContent = `${done}/${total}`;
   document.getElementById("progress-fill").style.width = `${(done / total) * 100}%`;
-
   POINTS.forEach(p => {
     const el = document.getElementById(`marker-${p.id}`);
     if (!el) return;
@@ -987,40 +649,50 @@ function openPoint(point) {
   const alreadyDone = !!state.completedPoints[point.id];
 
   content.innerHTML = `
-    <div class="video-wrap">
+    <div class="video-wrap" id="video-wrap-${point.id}">
       <video controls playsinline preload="metadata" poster="${point.poster}" id="point-video">
         <source src="${point.video}" type="video/mp4">
         Ваш браузер не підтримує відео.
       </video>
     </div>
     <p class="card-text">${point.text}</p>
-
     <div class="quiz-block" id="quiz-block">
       <p class="quiz-question">${point.quiz.q}</p>
       <div class="quiz-options" id="quiz-options">
-        ${point.quiz.options.map((opt, i) => `
-          <button class="quiz-option" data-idx="${i}">${opt.text}</button>
-        `).join("")}
+        ${point.quiz.options.map((opt, i) => `<button class="quiz-option" data-idx="${i}">${opt.text}</button>`).join("")}
       </div>
       <div class="quiz-feedback" id="quiz-feedback"></div>
     </div>
-
     <div class="map-task">
       <strong>🗺️ У контурну карту</strong>
       ${point.mapTask}
     </div>
-
     <button class="done-btn" id="done-btn" ${alreadyDone ? "disabled" : ""}>
       ${alreadyDone ? "✅ Точку пройдено" : "Позначити точку пройденою"}
     </button>
   `;
 
+  // Перевірка відео: якщо файл відсутній — заглушка
   const video = document.getElementById("point-video");
   if (video) {
-    video.addEventListener("error", () => {
-      const wrap = video.parentElement;
-      wrap.innerHTML = `<div class="video-placeholder">🎬 Відео недоступне<br><small>${point.video}</small></div>`;
-    });
+    const videoWrap = video.parentElement;
+    const showVideoPlaceholder = () => {
+      if (videoWrap.querySelector(".video-placeholder")) return;
+      const ph = document.createElement("div");
+      ph.className = "video-placeholder";
+      ph.innerHTML = `🎬 Відео ще не додано<br><small style="opacity:0.7">${point.video}</small>`;
+      videoWrap.innerHTML = "";
+      videoWrap.appendChild(ph);
+    };
+
+    // Якщо через 2.5 секунди немає метаданих — показуємо заглушку
+    const checkTimer = setTimeout(() => {
+      if (video.readyState === 0) showVideoPlaceholder();
+    }, 2500);
+
+    video.addEventListener("loadedmetadata", () => clearTimeout(checkTimer));
+    video.addEventListener("error", () => { clearTimeout(checkTimer); showVideoPlaceholder(); });
+    video.querySelector("source").addEventListener("error", () => { clearTimeout(checkTimer); showVideoPlaceholder(); });
   }
 
   let answeredCorrect = false;
@@ -1033,7 +705,6 @@ function openPoint(point) {
     if (!btn || btn.disabled) return;
     const idx = parseInt(btn.dataset.idx, 10);
     const opt = point.quiz.options[idx];
-
     if (opt.correct) {
       btn.classList.add("correct");
       feedbackEl.className = "quiz-feedback show ok";
@@ -1064,16 +735,12 @@ function openPoint(point) {
       doneBtn.disabled = true;
       doneBtn.textContent = "✅ Точку пройдено";
       updateProgress();
-
       const nextIdx = POINTS.findIndex(p => p.id === point.id) + 1;
       if (nextIdx < POINTS.length) {
         animateMoveTo(point, POINTS[nextIdx]);
       } else {
         if (Object.keys(state.completedPoints).length === POINTS.length) {
-          setTimeout(() => {
-            closeSheet();
-            showFinalScreen();
-          }, 800);
+          setTimeout(() => { closeSheet(); showFinalScreen(); }, 800);
         }
       }
     });
@@ -1090,7 +757,7 @@ function closeSheet() {
 }
 
 /* =========================================================
-   ПЕРСОНАЖ — ВИПРАВЛЕНЕ МАЛЮВАННЯ
+   ПЕРСОНАЖ (3D-позашляховик) — ВИПРАВЛЕНО
    ========================================================= */
 const charCanvas = document.getElementById("char-canvas");
 const charCtx = charCanvas.getContext("2d");
@@ -1115,31 +782,22 @@ function latLngToScreen(lat, lng) {
   return { x: pt.x, y: pt.y };
 }
 
-/**
- * Малюємо машину так, щоб вона завжди була «дахом вгору».
- * За замовчуванням машина намальована НОСОМ ВПРАВО (кут 0).
- * При русі вліво/вправо/вгору/вниз — обмежуємо кут діапазоном [-90°, +90°],
- * щоб дах ніколи не опинявся знизу.
- */
 function drawCamper(ctx, x, y, angle, scale = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
 
-  // Тінь (завжди під машиною, не обертається)
   ctx.beginPath();
   ctx.ellipse(0, 20, 24, 7, 0, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(0,0,0,0.28)";
   ctx.fill();
 
-  // Обмежуємо кут, щоб дах завжди був зверху
+  // Дах завжди зверху
   let a = angle;
   if (a > Math.PI / 2) a -= Math.PI;
   if (a < -Math.PI / 2) a += Math.PI;
-
   ctx.rotate(a);
 
-  // Корпус (червоний)
   ctx.fillStyle = "#dc2626";
   ctx.strokeStyle = "#7f1d1d";
   ctx.lineWidth = 1.5;
@@ -1148,13 +806,11 @@ function drawCamper(ctx, x, y, angle, scale = 1) {
   ctx.fill();
   ctx.stroke();
 
-  // Дах (світліший) — зверху
   ctx.fillStyle = "#ef4444";
   ctx.beginPath();
   ctx.roundRect(-18, -18, 36, 8, 4);
   ctx.fill();
 
-  // Лобове скло — справа (ніс)
   ctx.fillStyle = "#bae6fd";
   ctx.beginPath();
   ctx.roundRect(10, -12, 10, 10, 3);
@@ -1162,35 +818,21 @@ function drawCamper(ctx, x, y, angle, scale = 1) {
   ctx.strokeStyle = "#0369a1";
   ctx.stroke();
 
-  // Заднє скло — зліва
   ctx.fillStyle = "#bae6fd";
   ctx.beginPath();
   ctx.roundRect(-20, -12, 8, 9, 2);
   ctx.fill();
 
-  // Колеса — знизу
   ctx.fillStyle = "#1f2937";
-  ctx.beginPath();
-  ctx.arc(-12, 12, 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(12, 12, 5, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.beginPath(); ctx.arc(-12, 12, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(12, 12, 5, 0, Math.PI * 2); ctx.fill();
 
-  // Ступиці
   ctx.fillStyle = "#9ca3af";
-  ctx.beginPath();
-  ctx.arc(-12, 12, 2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(12, 12, 2, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.beginPath(); ctx.arc(-12, 12, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(12, 12, 2, 0, Math.PI * 2); ctx.fill();
 
-  // Фари — спереду (справа)
   ctx.fillStyle = "#fde047";
-  ctx.beginPath();
-  ctx.arc(22, -2, 2.5, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.beginPath(); ctx.arc(22, -2, 2.5, 0, Math.PI * 2); ctx.fill();
 
   ctx.restore();
 }
@@ -1211,18 +853,13 @@ function animateMoveTo(fromPoint, toPoint) {
 
   if (routeLine) map.removeLayer(routeLine);
   routeLine = L.polyline([fromLL, toLL], {
-    color: "#14b8a6",
-    weight: 4,
-    opacity: 0.9,
-    dashArray: "8 8",
-    className: "route-line"
+    color: "#14b8a6", weight: 4, opacity: 0.9, dashArray: "8 8", className: "route-line"
   }).addTo(map);
 
   const duration = 1600;
   const start = performance.now();
   SFX.move();
 
-  // Кут напрямку в екранних координатах (обчислюємо один раз)
   const screenFrom = latLngToScreen(fromPoint.lat, fromPoint.lng);
   const screenTo = latLngToScreen(toPoint.lat, toPoint.lng);
   const baseAngle = Math.atan2(screenTo.y - screenFrom.y, screenTo.x - screenFrom.x);
@@ -1230,7 +867,6 @@ function animateMoveTo(fromPoint, toPoint) {
   function frame(now) {
     const t = Math.min((now - start) / duration, 1);
     const eased = easeInOutCubic(t);
-
     const lat = fromPoint.lat + (toPoint.lat - fromPoint.lat) * eased;
     const lng = fromPoint.lng + (toPoint.lng - fromPoint.lng) * eased;
 
@@ -1256,43 +892,30 @@ function renderCharacter() {
   charCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
   const c = charAnim || charStatic;
   if (!c) return;
-
   const screen = latLngToScreen(c.lat, c.lng);
   let bounce = 0;
-  if (charAnim) {
-    bounce = Math.sin(charAnim.progress * Math.PI * 6) * 3 * (1 - charAnim.progress);
-  }
+  if (charAnim) bounce = Math.sin(charAnim.progress * Math.PI * 6) * 3 * (1 - charAnim.progress);
   drawCamper(charCtx, screen.x, screen.y + bounce, c.angle || 0, 0.9);
 }
 
 /* =========================================================
    СТАРТ / ФІНАЛ
    ========================================================= */
-function showStartScreen() {
-  document.getElementById("start-screen").style.display = "flex";
-}
-function hideStartScreen() {
-  document.getElementById("start-screen").style.display = "none";
-}
+function showStartScreen() { document.getElementById("start-screen").style.display = "flex"; }
+function hideStartScreen() { document.getElementById("start-screen").style.display = "none"; }
 function showFinalScreen() {
   SFX.finish();
   const doneCount = Object.keys(state.completedPoints).length;
   const total = POINTS.length;
   const score = Object.values(state.completedPoints).filter(v => v.correctFirst).length;
-  const elapsedMin = state.startedAt
-    ? Math.max(1, Math.round((Date.now() - state.startedAt) / 60000))
-    : 1;
-
+  const elapsedMin = state.startedAt ? Math.max(1, Math.round((Date.now() - state.startedAt) / 60000)) : 1;
   document.getElementById("stat-score").textContent = `${score}/${total}`;
   document.getElementById("stat-time").textContent = `${elapsedMin} хв`;
   document.getElementById("stat-points").textContent = `${doneCount}/${total}`;
   document.getElementById("stat-date").textContent = new Date().toLocaleDateString("uk-UA");
-
   document.getElementById("final-screen").style.display = "flex";
 }
-function hideFinalScreen() {
-  document.getElementById("final-screen").style.display = "none";
-}
+function hideFinalScreen() { document.getElementById("final-screen").style.display = "none"; }
 
 /* =========================================================
    ВІДПРАВКА
@@ -1304,30 +927,18 @@ function buildResultDetails() {
     return `${p.name}: ${done.correctFirst ? "✓" : "✗"}`;
   }).join(", ");
 }
-
 function getResultPayload() {
   const doneCount = Object.keys(state.completedPoints).length;
   const total = POINTS.length;
   const score = Object.values(state.completedPoints).filter(v => v.correctFirst).length;
-  const elapsedMin = state.startedAt
-    ? Math.max(1, Math.round((Date.now() - state.startedAt) / 60000))
-    : 1;
+  const elapsedMin = state.startedAt ? Math.max(1, Math.round((Date.now() - state.startedAt) / 60000)) : 1;
   return {
-    name: state.name || "Не вказано",
-    className: state.className || "7-А",
-    score: score,
-    maxScore: total,
-    pointsDone: doneCount,
-    durationMin: elapsedMin,
-    details: buildResultDetails()
+    name: state.name || "Не вказано", className: state.className || "7-А",
+    score, maxScore: total, pointsDone: doneCount, durationMin: elapsedMin, details: buildResultDetails()
   };
 }
-
 async function sendResults(fromFinal = true) {
-  if (!state.name) {
-    showToast("Спочатку введи ім’я на стартовому екрані");
-    return;
-  }
+  if (!state.name) { showToast("Спочатку введи ім’я на стартовому екрані"); return; }
   const payload = getResultPayload();
   const statusEl = document.getElementById("send-status");
   const sendBtn = fromFinal ? document.getElementById("send-btn") : document.getElementById("send-top-btn");
@@ -1342,12 +953,10 @@ async function sendResults(fromFinal = true) {
 
   try {
     await fetch(CONFIG.SCRIPT_URL, {
-      method: "POST",
-      mode: "no-cors",
+      method: "POST", mode: "no-cors",
       headers: { "Content-Type": "text/plain" },
       body: JSON.stringify(payload)
     });
-
     if (fromFinal) {
       statusEl.className = "status-msg show ok";
       statusEl.textContent = "✅ Результат надіслано вчителю!";
@@ -1371,33 +980,19 @@ async function sendResults(fromFinal = true) {
     }
   }
 }
-
 function copyResult() {
   const payload = getResultPayload();
   const text = `Австралія — квест\nУчень: ${payload.name}\nКлас: ${payload.className}\nБали: ${payload.score}/${payload.maxScore}\nТочок: ${payload.pointsDone}/5\nЧас: ${payload.durationMin} хв\nДеталі: ${payload.details}`;
-
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(() => {
-      showToast("📋 Результат скопійовано!");
-    }).catch(() => fallbackCopy(text));
-  } else {
-    fallbackCopy(text);
-  }
+    navigator.clipboard.writeText(text).then(() => showToast("📋 Результат скопійовано!")).catch(() => fallbackCopy(text));
+  } else fallbackCopy(text);
 }
-
 function fallbackCopy(text) {
   const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.style.position = "fixed";
-  ta.style.left = "-9999px";
-  document.body.appendChild(ta);
-  ta.select();
-  try {
-    document.execCommand("copy");
-    showToast("📋 Результат скопійовано!");
-  } catch (e) {
-    showToast("Не вдалось скопіювати");
-  }
+  ta.value = text; ta.style.position = "fixed"; ta.style.left = "-9999px";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); showToast("📋 Результат скопійовано!"); }
+  catch (e) { showToast("Не вдалось скопіювати"); }
   document.body.removeChild(ta);
 }
 
@@ -1407,26 +1002,13 @@ function fallbackCopy(text) {
 function restartQuest() {
   clearState();
   try { localStorage.removeItem(CONFIG.STORAGE_KEY + "_sent"); } catch (e) {}
-  state = {
-    name: "",
-    className: "7-А",
-    currentPoint: null,
-    completedPoints: {},
-    startedAt: null,
-    muted: state.muted,
-    userInteracted: true
-  };
-  hideFinalScreen();
-  closeSheet();
-  updateProgress();
-  showStartScreen();
+  state = { name: "", className: "7-А", currentPoint: null, completedPoints: {}, startedAt: null, muted: state.muted, userInteracted: true };
+  hideFinalScreen(); closeSheet(); updateProgress(); showStartScreen();
   document.getElementById("input-name").value = "";
   document.getElementById("send-btn").disabled = false;
   document.getElementById("send-btn").textContent = "📤 Надіслати вчителю";
   const statusEl = document.getElementById("send-status");
-  statusEl.className = "status-msg";
-  statusEl.textContent = "";
-  // Поставити машину в стартову точку
+  statusEl.className = "status-msg"; statusEl.textContent = "";
   if (POINTS.length) setStaticCharacter(POINTS[0]);
 }
 
@@ -1436,55 +1018,31 @@ function restartQuest() {
 document.getElementById("input-name").addEventListener("input", (e) => {
   document.getElementById("start-btn").disabled = e.target.value.trim().length < 2;
 });
-
 document.getElementById("start-btn").addEventListener("click", () => {
-  initAudio();
-  SFX.click();
+  initAudio(); SFX.click();
   state.name = document.getElementById("input-name").value.trim();
   state.className = document.getElementById("input-class").value;
-  state.startedAt = Date.now();
-  state.userInteracted = true;
-  saveState();
-  hideStartScreen();
-  updateProgress();
+  state.startedAt = Date.now(); state.userInteracted = true;
+  saveState(); hideStartScreen(); updateProgress();
   setTimeout(() => openPoint(POINTS[0]), 400);
 });
-
 document.getElementById("sheet-close").addEventListener("click", closeSheet);
-
 document.getElementById("mute-btn").addEventListener("click", () => {
   state.muted = !state.muted;
   document.getElementById("mute-btn").textContent = state.muted ? "🔇" : "🔊";
   saveState();
   if (!state.muted) { initAudio(); SFX.click(); }
 });
-
-document.getElementById("send-btn").addEventListener("click", () => {
-  SFX.click();
-  sendResults(true);
-});
-
-document.getElementById("send-top-btn").addEventListener("click", () => {
-  SFX.click();
-  sendResults(false);
-});
-
-document.getElementById("copy-btn").addEventListener("click", () => {
-  SFX.click();
-  copyResult();
-});
-
-document.getElementById("restart-btn").addEventListener("click", () => {
-  SFX.click();
-  restartQuest();
-});
+document.getElementById("send-btn").addEventListener("click", () => { SFX.click(); sendResults(true); });
+document.getElementById("send-top-btn").addEventListener("click", () => { SFX.click(); sendResults(false); });
+document.getElementById("copy-btn").addEventListener("click", () => { SFX.click(); copyResult(); });
+document.getElementById("restart-btn").addEventListener("click", () => { SFX.click(); restartQuest(); });
 
 /* =========================================================
    ЗАПУСК
    ========================================================= */
 function boot() {
   initMap();
-
   const saved = loadState();
   if (saved && saved.name) {
     state.name = saved.name;
@@ -1493,32 +1051,22 @@ function boot() {
     state.startedAt = saved.startedAt || Date.now();
     state.muted = !!saved.muted;
     document.getElementById("mute-btn").textContent = state.muted ? "🔇" : "🔊";
-
     if (Object.keys(state.completedPoints).length === POINTS.length) {
-      hideStartScreen();
-      showFinalScreen();
+      hideStartScreen(); showFinalScreen();
     } else {
       document.getElementById("input-name").value = state.name;
       document.getElementById("input-class").value = state.className;
       document.getElementById("start-btn").disabled = false;
     }
   }
-
   updateProgress();
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", boot);
-} else {
-  boot();
-}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+else boot();
 
 document.getElementById("map").addEventListener("contextmenu", (e) => e.preventDefault());
-
-document.addEventListener("pointerdown", function once() {
-  initAudio();
-  document.removeEventListener("pointerdown", once);
-}, { once: true });
+document.addEventListener("pointerdown", function once() { initAudio(); document.removeEventListener("pointerdown", once); }, { once: true });
 </script>
 
 </body>
