@@ -35,19 +35,16 @@
   #app { position: fixed; inset: 0; width: 100%; height: 100dvh; height: 100vh; overflow: hidden; }
   @supports (height: 100dvh) { #app { height: 100dvh; } }
 
-  /* ===== КАРТА ===== */
   #map { position: absolute; inset: 0; background: #a5d8dd; z-index: 1; }
   .leaflet-container { background: #a5d8dd; font-family: inherit; }
   .leaflet-control-attribution { font-size: 10px; }
 
-  /* ===== FALLBACK SVG ===== */
   #fallback-map {
     position: absolute; inset: 0; z-index: 2; display: none;
     background: linear-gradient(180deg, #bfe3ea 0%, #8fc7d3 100%);
   }
   #fallback-map svg { width: 100%; height: 100%; display: block; }
 
-  /* ===== ВЕРХНЯ ПАНЕЛЬ ===== */
   #topbar {
     position: absolute; top: calc(var(--safe-top) + 8px);
     left: calc(var(--safe-left) + 8px); right: calc(var(--safe-right) + 8px);
@@ -77,7 +74,6 @@
   #send-top-btn { width: auto; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 700; }
   #send-top-btn.disabled { opacity: 0.5; pointer-events: none; }
 
-  /* ===== МАРКЕРИ ===== */
   .quest-marker { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .quest-marker-inner {
     width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #fff;
@@ -92,7 +88,6 @@
     50% { transform: scale(1.12); box-shadow: 0 4px 16px rgba(20,184,166,0.6), 0 0 0 3px #fff; }
   }
 
-  /* ===== BOTTOM SHEET ===== */
   #sheet {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 1500;
     background: var(--panel); border-radius: 20px 20px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,0.25);
@@ -172,7 +167,6 @@
   .done-btn:active { transform: scale(0.98); }
   .done-btn:disabled { background: #cbd5e1; cursor: default; }
 
-  /* ===== СТАРТ / ФІНАЛ ===== */
   #start-screen, #final-screen {
     position: absolute; inset: 0; z-index: 2000;
     background: linear-gradient(160deg, #0f766e 0%, #0f172a 100%);
@@ -262,7 +256,6 @@
 <body>
 
 <div id="app">
-  <!-- FALLBACK SVG -->
   <div id="fallback-map">
     <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -462,6 +455,7 @@ let map, markerLayers = {}, routeLine = null;
 let charAnim = null;
 let charStatic = null;
 let audioCtx = null;
+let finalScreenShown = false; // захист від повторного показу
 
 /* =========================================================
    ЗБЕРЕЖЕННЯ
@@ -522,7 +516,7 @@ function showToast(msg, ms = 2200) {
 }
 
 /* =========================================================
-   КАРТА — ВИПРАВЛЕНО: OpenStreetMap без API-ключа
+   КАРТА
    ========================================================= */
 function initMap() {
   const bounds = L.latLngBounds([-46, 108], [-8, 158]);
@@ -540,14 +534,12 @@ function initMap() {
     fadeAnimation: false
   });
 
-  // Основний шар — OpenStreetMap (без ключів, працює всюди)
   const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     maxZoom: 19,
     detectRetina: false
   });
 
-  // Резервний шар — CartoDB Voyager (якщо OSM заблоковано)
   const cartoFallback = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
     attribution: '&copy; OpenStreetMap, &copy; CARTO',
     subdomains: "abcd",
@@ -582,7 +574,6 @@ function initMap() {
 
   osmLayer.addTo(map);
 
-  // Маркери
   POINTS.forEach(p => {
     const icon = L.divIcon({
       className: "quest-marker",
@@ -595,7 +586,6 @@ function initMap() {
     markerLayers[p.id] = { marker, point: p };
   });
 
-  // Перерахунок розміру карти
   requestAnimationFrame(() => {
     map.invalidateSize();
     map.fitBounds(bounds, { padding: [20, 20] });
@@ -618,19 +608,33 @@ function initMap() {
 }
 
 /* =========================================================
-   ПРОГРЕС
+   ПРОГРЕС — З АВТОПОКАЗОМ ФІНАЛУ
    ========================================================= */
 function updateProgress() {
   const done = Object.keys(state.completedPoints).length;
   const total = POINTS.length;
   document.getElementById("progress-text").textContent = `${done}/${total}`;
   document.getElementById("progress-fill").style.width = `${(done / total) * 100}%`;
+
   POINTS.forEach(p => {
     const el = document.getElementById(`marker-${p.id}`);
     if (!el) return;
     el.classList.toggle("done", !!state.completedPoints[p.id]);
     el.classList.toggle("active", state.currentPoint && state.currentPoint.id === p.id && !state.completedPoints[p.id]);
   });
+
+  // АВТО-ПОКАЗ ФІНАЛУ: щойно 5/5 — показуємо фінальний екран
+  if (done === total && !finalScreenShown) {
+    finalScreenShown = true;
+    const lastPoint = POINTS[POINTS.length - 1];
+    setStaticCharacter(lastPoint);
+    document.getElementById("sheet").classList.remove("open");
+    setTimeout(() => {
+      if (document.getElementById("final-screen").style.display !== "flex") {
+        showFinalScreen();
+      }
+    }, 400);
+  }
 }
 
 /* =========================================================
@@ -672,7 +676,6 @@ function openPoint(point) {
     </button>
   `;
 
-  // Перевірка відео: якщо файл відсутній — заглушка
   const video = document.getElementById("point-video");
   if (video) {
     const videoWrap = video.parentElement;
@@ -684,12 +687,9 @@ function openPoint(point) {
       videoWrap.innerHTML = "";
       videoWrap.appendChild(ph);
     };
-
-    // Якщо через 2.5 секунди немає метаданих — показуємо заглушку
     const checkTimer = setTimeout(() => {
       if (video.readyState === 0) showVideoPlaceholder();
     }, 2500);
-
     video.addEventListener("loadedmetadata", () => clearTimeout(checkTimer));
     video.addEventListener("error", () => { clearTimeout(checkTimer); showVideoPlaceholder(); });
     video.querySelector("source").addEventListener("error", () => { clearTimeout(checkTimer); showVideoPlaceholder(); });
@@ -735,12 +735,17 @@ function openPoint(point) {
       doneBtn.disabled = true;
       doneBtn.textContent = "✅ Точку пройдено";
       updateProgress();
+
       const nextIdx = POINTS.findIndex(p => p.id === point.id) + 1;
       if (nextIdx < POINTS.length) {
         animateMoveTo(point, POINTS[nextIdx]);
       } else {
         if (Object.keys(state.completedPoints).length === POINTS.length) {
-          setTimeout(() => { closeSheet(); showFinalScreen(); }, 800);
+          setTimeout(() => {
+            document.getElementById("sheet").classList.remove("open");
+            finalScreenShown = true;
+            showFinalScreen();
+          }, 800);
         }
       }
     });
@@ -757,7 +762,7 @@ function closeSheet() {
 }
 
 /* =========================================================
-   ПЕРСОНАЖ (3D-позашляховик) — ВИПРАВЛЕНО
+   ПЕРСОНАЖ
    ========================================================= */
 const charCanvas = document.getElementById("char-canvas");
 const charCtx = charCanvas.getContext("2d");
@@ -792,7 +797,6 @@ function drawCamper(ctx, x, y, angle, scale = 1) {
   ctx.fillStyle = "rgba(0,0,0,0.28)";
   ctx.fill();
 
-  // Дах завжди зверху
   let a = angle;
   if (a > Math.PI / 2) a -= Math.PI;
   if (a < -Math.PI / 2) a += Math.PI;
@@ -1003,6 +1007,7 @@ function restartQuest() {
   clearState();
   try { localStorage.removeItem(CONFIG.STORAGE_KEY + "_sent"); } catch (e) {}
   state = { name: "", className: "7-А", currentPoint: null, completedPoints: {}, startedAt: null, muted: state.muted, userInteracted: true };
+  finalScreenShown = false;
   hideFinalScreen(); closeSheet(); updateProgress(); showStartScreen();
   document.getElementById("input-name").value = "";
   document.getElementById("send-btn").disabled = false;
@@ -1034,7 +1039,18 @@ document.getElementById("mute-btn").addEventListener("click", () => {
   if (!state.muted) { initAudio(); SFX.click(); }
 });
 document.getElementById("send-btn").addEventListener("click", () => { SFX.click(); sendResults(true); });
-document.getElementById("send-top-btn").addEventListener("click", () => { SFX.click(); sendResults(false); });
+document.getElementById("send-top-btn").addEventListener("click", () => {
+  SFX.click();
+  const done = Object.keys(state.completedPoints).length;
+  if (done === POINTS.length) {
+    // Якщо всі 5 точок пройдено — показуємо фінальний екран
+    closeSheet();
+    if (!finalScreenShown) { finalScreenShown = true; showFinalScreen(); }
+    else showFinalScreen();
+  } else {
+    showToast("Пройди всі 5 точок, щоб надіслати результат 📤");
+  }
+});
 document.getElementById("copy-btn").addEventListener("click", () => { SFX.click(); copyResult(); });
 document.getElementById("restart-btn").addEventListener("click", () => { SFX.click(); restartQuest(); });
 
@@ -1052,7 +1068,9 @@ function boot() {
     state.muted = !!saved.muted;
     document.getElementById("mute-btn").textContent = state.muted ? "🔇" : "🔊";
     if (Object.keys(state.completedPoints).length === POINTS.length) {
-      hideStartScreen(); showFinalScreen();
+      hideStartScreen();
+      finalScreenShown = true;
+      showFinalScreen();
     } else {
       document.getElementById("input-name").value = state.name;
       document.getElementById("input-class").value = state.className;
